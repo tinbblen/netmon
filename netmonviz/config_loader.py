@@ -36,6 +36,28 @@ DEFAULT_CONFIG = {
         'default_title': '网络连通性图表',
         'time_interval': 1,
         'pixels_per_hour': 100
+    },
+    'sync': {
+        'enabled': True,
+        'mode': 'stream',
+        'ssh': {
+            'port': 22,
+            'timeout': 30,
+            'keepalive_interval': 30,
+            'compress': True
+        },
+        'reconnect': {
+            'enabled': True,
+            'max_retries': 10,
+            'initial_delay': 1.0,
+            'max_delay': 60.0,
+            'backoff_multiplier': 2.0
+        },
+        'writer': {
+            'buffer_size': 1024,
+            'flush_interval': 5,
+            'rotate_on_connect': False
+        }
     }
 }
 
@@ -139,6 +161,13 @@ def get_viz_config(config: Dict[str, Any] = None) -> Dict[str, Any]:
     if config is None:
         config = load_config()
     return config.get('visualization', DEFAULT_CONFIG['visualization'])
+
+
+def get_sync_config(config: Dict[str, Any] = None) -> Dict[str, Any]:
+    """获取同步配置"""
+    if config is None:
+        config = load_config()
+    return config.get('sync', DEFAULT_CONFIG['sync'])
 
 
 # 向后兼容：提供与旧config.py相同的接口

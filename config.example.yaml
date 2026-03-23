@@ -19,3 +19,29 @@ visualization:
   default_title: "网络连通性图表"  # 默认图表标题
   time_interval: 1                # 默认时间间隔（小时）
   pixels_per_hour: 100            # 默认时间密度（像素/小时）
+
+# 实时同步配置（可选）
+sync:
+  enabled: true                   # 是否启用实时同步
+  mode: "stream"                  # 同步模式: stream (实时流) / poll (轮询)
+  
+  # SSH连接配置
+  ssh:
+    port: 22                      # SSH端口
+    timeout: 30                   # 连接超时(秒)
+    keepalive_interval: 30        # 保活间隔(秒)
+    compress: true                # 是否启用压缩
+    
+  # 重连配置
+  reconnect:
+    enabled: true                 # 是否自动重连
+    max_retries: 10               # 最大重试次数
+    initial_delay: 1              # 初始重连延迟(秒)
+    max_delay: 60                 # 最大重连延迟(秒)
+    backoff_multiplier: 2         # 退避倍数
+    
+  # 日志写入配置
+  writer:
+    buffer_size: 1024             # 缓冲区大小(行数)
+    flush_interval: 5             # 自动刷新间隔(秒)
+    rotate_on_connect: false      # 连接时是否轮转日志

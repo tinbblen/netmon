@@ -18,13 +18,14 @@
 import argparse
 import os
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import List
 
 from .log_parser import parse_log_files, group_into_sessions, get_file_duration_stats
 from .visualizer import TimeVisualizer, generate_visualization
-from .config_loader import get_local_config, get_viz_config
+from .config_loader import get_local_config, get_viz_config, get_remote_config, get_sync_config
 
 # 导入下载模块
 try:
@@ -34,6 +35,14 @@ except ImportError:
     def run_download():
         print("⚠️  无法导入下载模块，请确保 download.py 存在于 netmonviz 目录")
         return False
+
+# 导入同步模块
+try:
+    from .sync import SyncService, SyncServiceConfig
+    HAS_SYNC = True
+except ImportError as e:
+    HAS_SYNC = False
+    SYNC_IMPORT_ERROR = str(e)
 
 
 def get_default_data_dir() -> str:
@@ -154,6 +163,82 @@ def format_duration(seconds: float) -> str:
         return f"{days:.1f}天"
 
 
+def run_sync_service():
+    """运行实时同步服务"""
+    if not HAS_SYNC:
+        print("=" * 60)
+        print("❌ 同步模块不可用")
+        print("=" * 60)
+        print()
+        print("缺少依赖: paramiko")
+        print()
+        print("请安装依赖:")
+        print("  pip install paramiko")
+        print()
+        print("或使用系统包管理器:")
+        print("  Arch Linux: sudo pacman -S python-paramiko")
+        print("  Ubuntu/Debian: sudo apt-get install python3-paramiko")
+        print("  Fedora: sudo dnf install python3-paramiko")
+        print("=" * 60)
+        return 1
+    
+    # 获取配置
+    remote_config = get_remote_config()
+    local_config = get_local_config()
+    sync_config = get_sync_config()
+    
+    local_path = os.path.join(
+        local_config.get('data_dir', './data'),
+        local_config.get('log_file', 'net_status.log')
+    )
+    
+    # 创建同步服务配置
+    config = SyncServiceConfig(
+        host=remote_config.get('host', '192.168.31.1'),
+        port=remote_config.get('port', 22),
+        user=remote_config.get('user', 'root'),
+        password=remote_config.get('password', ''),
+        remote_path=remote_config.get('path', '/data/netlog/net_status.log'),
+        local_path=local_path,
+        timeout=sync_config.get('ssh', {}).get('timeout', 30),
+        keepalive_interval=sync_config.get('ssh', {}).get('keepalive_interval', 30),
+        reconnect_enabled=sync_config.get('reconnect', {}).get('enabled', True),
+        max_retries=sync_config.get('reconnect', {}).get('max_retries', 10),
+        initial_delay=sync_config.get('reconnect', {}).get('initial_delay', 1.0),
+        max_delay=sync_config.get('reconnect', {}).get('max_delay', 60.0),
+        buffer_size=sync_config.get('writer', {}).get('buffer_size', 1024),
+        flush_interval=sync_config.get('writer', {}).get('flush_interval', 5),
+        on_line=lambda line: print(f"📥 {line}"),
+        on_status_change=lambda status, info: print(f"📡 状态: {status}")
+    )
+    
+    print("=" * 60)
+    print("🔄 启动实时同步服务")
+    print("=" * 60)
+    print(f"远程: {config.user}@{config.host}:{config.remote_path}")
+    print(f"本地: {config.local_path}")
+    print("-" * 60)
+    print("按 Ctrl+C 停止服务")
+    print("=" * 60)
+    
+    service = SyncService(config)
+    
+    try:
+        service.start()
+        
+        # 主循环
+        while service.is_running():
+            time.sleep(1)
+            
+    except KeyboardInterrupt:
+        print("\n\n⚠️  收到停止信号，正在关闭...")
+    finally:
+        service.stop()
+        
+    print("✅ 同步服务已停止")
+    return 0
+
+
 def main():
     """主函数"""
     parser = argparse.ArgumentParser(
@@ -166,6 +251,7 @@ def main():
   python -m netmonviz -o output.html /data/netlog/net_status.log
   python -m netmonviz -t "家庭网络监控" -o report.html /data/netlog/*.log
   python -m netmonviz --stats /data/netlog/net_status.log
+  python -m netmonviz --sync              # 启动实时同步
         """
     )
 
@@ -227,12 +313,22 @@ def main():
     )
 
     parser.add_argument(
+        '--sync', '-s',
+        action='store_true',
+        help='启动实时同步模式（通过SSH实时同步远程日志）'
+    )
+
+    parser.add_argument(
         '--version',
         action='version',
         version='%(prog)s 1.0.0'
     )
 
     args = parser.parse_args()
+    
+    # 处理实时同步模式
+    if args.sync:
+        return run_sync_service()
 
     # 确定要处理的文件
     filepaths = args.files if args.files else []
