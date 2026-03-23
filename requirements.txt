@@ -1,0 +1,10 @@
+# 网络监控可视化工具依赖
+# 安装命令: pip install -r requirements.txt
+
+# 配置解析
+pyyaml>=6.0
+
+# 可选依赖（用于开发）
+# pytest>=7.0.0
+# black>=22.0.0
+# flake8>=4.0.0

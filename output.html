@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网络连通性图表 - 全部日期</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px 30px;
+        }
+        .header h1 { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+        .header p { opacity: 0.9; font-size: 13px; }
+        .date-selector {
+            padding: 15px 30px;
+            background: #fafafa;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .date-selector-label { font-size: 13px; color: #666; margin-bottom: 10px; font-weight: 500; }
+        .date-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+        .date-btn {
+            padding: 6px 14px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 16px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+        .date-btn:hover { background: #667eea; color: white; }
+        .date-btn.active { background: #667eea; color: white; }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            padding: 20px 30px;
+            background: #fafafa;
+        }
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+        .stat-card h3 { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+        .stat-card .value { font-size: 22px; font-weight: 600; color: #333; }
+        .stat-card .value.up { color: #4CAF50; }
+        .stat-card .value.down { color: #F44336; }
+        .stat-card .subtext { font-size: 11px; color: #999; margin-top: 4px; }
+        .total-timeline {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .total-timeline h2 {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        .total-chart-wrapper {
+            overflow-x: auto;
+            overflow-y: hidden;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .total-chart-wrapper::-webkit-scrollbar { height: 16px; }
+        .total-chart-wrapper::-webkit-scrollbar-track { background: #e0e0e0; border-radius: 8px; }
+        .total-chart-wrapper::-webkit-scrollbar-thumb { background: #888; border-radius: 8px; border: 3px solid #e0e0e0; }
+        .total-chart-wrapper::-webkit-scrollbar-thumb:hover { background: #666; }
+        .total-chart-inner { padding: 20px; min-width: fit-content; }
+        .days-section {
+            padding: 30px;
+        }
+        .days-section h2 {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        .day-section {
+            margin-bottom: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        .day-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%);
+            border-bottom: 1px solid #ddd;
+        }
+        .day-header h3 { font-size: 16px; color: #333; }
+        .day-stats { display: flex; gap: 15px; align-items: center; }
+        .day-stats .stat { font-size: 13px; }
+        .day-stats .stat.up { color: #4CAF50; }
+        .day-stats .stat.down { color: #F44336; }
+        .view-detail-btn {
+            padding: 5px 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .view-detail-btn:hover { background: #5a6fd6; }
+        .day-chart-wrapper {
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 20px;
+            background: #fafafa;
+        }
+        .day-chart-wrapper::-webkit-scrollbar { height: 12px; }
+        .day-chart-wrapper::-webkit-scrollbar-track { background: #e0e0e0; border-radius: 6px; }
+        .day-chart-wrapper::-webkit-scrollbar-thumb { background: #888; border-radius: 6px; }
+        .day-chart-scroll { min-width: fit-content; }
+        .legend {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            padding: 15px 30px;
+            background: #fafafa;
+            border-top: 1px solid #e0e0e0;
+            flex-wrap: wrap;
+        }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #333; }
+        .legend-color { width: 18px; height: 18px; border-radius: 3px; border: 2px solid rgba(0,0,0,0.1); }
+        .event-segment { cursor: pointer; }
+        .event-segment:hover { opacity: 0.8; }
+        .start-marker { cursor: pointer; }
+        .tooltip {
+            position: fixed;
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            pointer-events: none;
+            display: none;
+            z-index: 10000;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            max-width: 300px;
+            line-height: 1.5;
+        }
+        .tooltip.show { display: block; }
+        .tooltip .status { font-weight: 600; margin-bottom: 6px; font-size: 13px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.2); }
+        .tooltip .status.up { color: #81C784; }
+        .tooltip .status.down { color: #E57373; }
+        .tooltip .row { margin: 4px 0; }
+        .tooltip .label { color: #aaa; margin-right: 6px; }
+        .tooltip .duration { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.2); color: #FFD54F; font-weight: 500; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>网络连通性图表 - 全部日期</h1>
+            <p>📊 网络连通性可视化总览 | 3 天数据</p>
+        </div>
+
+        <div class="date-selector">
+            <div class="date-selector-label">📅 选择日期查看详情:</div>
+            <div class="date-buttons">
+                <button class="date-btn active">📊 全部</button>
+                <button class="date-btn" onclick="showDate('2026-03-21')">2026-03-21</button><button class="date-btn" onclick="showDate('2026-03-22')">2026-03-22</button><button class="date-btn" onclick="showDate('2026-03-23')">2026-03-23</button>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <h3>总监控时间</h3>
+                <div class="value">2.3天</div>
+                <div class="subtext">3 天</div>
+            </div>
+            <div class="stat-card">
+                <h3>总在线时间</h3>
+                <div class="value up">1.5天</div>
+                <div class="subtext">67.0% 可用率</div>
+            </div>
+            <div class="stat-card">
+                <h3>总离线时间</h3>
+                <div class="value down">18.2小时</div>
+                <div class="subtext">2 个会话</div>
+            </div>
+            <div class="stat-card">
+                <h3>总事件数</h3>
+                <div class="value">351</div>
+                <div class="subtext">状态变化次数</div>
+            </div>
+        </div>
+
+        <div class="total-timeline">
+            <h2>📈 总时间轴</h2>
+            <div class="total-chart-wrapper">
+                <div class="total-chart-inner">
+                    <svg width="5713" height="250" data-date="" data-interval="1" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="5713" height="250" fill="#fafafa"/>
+<rect x="140" y="80" width="5523" height="50" fill="white" stroke="#f0f0f0" stroke-width="1"/>
+<rect x="140" y="130" width="5523" height="50" fill="white" stroke="#f0f0f0" stroke-width="1"/>
+<line x1="160" y1="75" x2="160" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="260" y1="75" x2="260" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="360" y1="75" x2="360" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="460" y1="75" x2="460" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="560" y1="75" x2="560" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="660" y1="75" x2="660" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="760" y1="75" x2="760" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="860" y1="75" x2="860" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="960" y1="75" x2="960" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="1060" y1="75" x2="1060" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="1160" y1="75" x2="1160" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="1260" y1="75" x2="1260" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="1360" y1="75" x2="1360" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="1460" y1="75" x2="1460" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="1560" y1="75" x2="1560" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="1660" y1="75" x2="1660" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="1760" y1="75" x2="1760" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="1860" y1="75" x2="1860" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="1960" y1="75" x2="1960" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="2060" y1="75" x2="2060" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="2160" y1="75" x2="2160" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="2260" y1="75" x2="2260" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="2360" y1="75" x2="2360" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="2460" y1="75" x2="2460" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="2560" y1="75" x2="2560" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="2660" y1="75" x2="2660" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="2760" y1="75" x2="2760" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="2860" y1="75" x2="2860" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="2960" y1="75" x2="2960" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="3060" y1="75" x2="3060" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="3160" y1="75" x2="3160" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="3260" y1="75" x2="3260" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="3360" y1="75" x2="3360" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="3460" y1="75" x2="3460" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="3560" y1="75" x2="3560" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="3660" y1="75" x2="3660" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="3760" y1="75" x2="3760" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="3860" y1="75" x2="3860" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="3960" y1="75" x2="3960" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="4060" y1="75" x2="4060" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="4160" y1="75" x2="4160" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="4260" y1="75" x2="4260" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="4360" y1="75" x2="4360" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="4460" y1="75" x2="4460" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="4560" y1="75" x2="4560" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="4660" y1="75" x2="4660" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="4760" y1="75" x2="4760" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="4860" y1="75" x2="4860" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="4960" y1="75" x2="4960" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="5060" y1="75" x2="5060" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="5160" y1="75" x2="5160" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="5260" y1="75" x2="5260" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="5360" y1="75" x2="5360" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="5460" y1="75" x2="5460" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="5560" y1="75" x2="5560" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="5660" y1="75" x2="5660" y2="185" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="2,2"/>
+<line x1="1060" y1="70" x2="1060" y2="190" stroke="#999" stroke-width="2"/>
+<line x1="3460" y1="70" x2="3460" y2="190" stroke="#999" stroke-width="2"/>
+<rect x="140" y="93" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 14:47:33" data-end="2026-03-21 14:47:33" data-duration="0秒"/>
+<circle cx="140" cy="105" r="6" fill="#2196F3" stroke="white" stroke-width="2" class="start-marker" data-time="2026-03-21 14:47:33" data-session="03/21 14:47"/>
+<text x="130" y="105" text-anchor="end" dominant-baseline="middle" font-size="11" fill="#666">03/21 14:47</text>
+<rect x="148" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 14:52:24" data-end="2026-03-21 14:52:54" data-duration="30秒"/>
+<rect x="148" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 14:52:54" data-end="2026-03-21 14:53:09" data-duration="15秒"/>
+<rect x="149" y="143" width="391" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 14:53:09" data-end="2026-03-21 18:47:52" data-duration="3.9小时"/>
+<rect x="540" y="143" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 18:47:52" data-end="2026-03-21 18:53:52" data-duration="6.0分钟"/>
+<rect x="550" y="143" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 18:53:52" data-end="2026-03-21 18:58:03" data-duration="4.2分钟"/>
+<rect x="557" y="143" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 18:58:03" data-end="2026-03-21 19:03:48" data-duration="5.8分钟"/>
+<rect x="567" y="143" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 19:03:48" data-end="2026-03-21 19:07:38" data-duration="3.8分钟"/>
+<rect x="573" y="143" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 19:07:38" data-end="2026-03-21 19:15:24" data-duration="7.8分钟"/>
+<rect x="586" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 19:15:24" data-end="2026-03-21 19:15:40" data-duration="16秒"/>
+<rect x="586" y="143" width="11" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 19:15:40" data-end="2026-03-21 19:22:40" data-duration="7.0分钟"/>
+<rect x="598" y="143" width="7" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 19:22:40" data-end="2026-03-21 19:27:16" data-duration="4.6分钟"/>
+<rect x="606" y="143" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 19:27:16" data-end="2026-03-21 19:32:11" data-duration="4.9分钟"/>
+<rect x="614" y="143" width="19" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 19:32:11" data-end="2026-03-21 19:43:47" data-duration="11.6分钟"/>
+<rect x="633" y="143" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 19:43:47" data-end="2026-03-21 19:51:22" data-duration="7.6分钟"/>
+<rect x="646" y="143" width="8" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 19:51:22" data-end="2026-03-21 19:56:32" data-duration="5.2分钟"/>
+<rect x="654" y="143" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 19:56:32" data-end="2026-03-21 20:01:48" data-duration="5.3分钟"/>
+<rect x="663" y="143" width="18" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 20:01:48" data-end="2026-03-21 20:13:03" data-duration="11.2分钟"/>
+<rect x="682" y="143" width="13" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 20:13:03" data-end="2026-03-21 20:21:14" data-duration="8.2分钟"/>
+<rect x="696" y="143" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 20:21:14" data-end="2026-03-21 20:24:19" data-duration="3.1分钟"/>
+<rect x="701" y="143" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 20:24:19" data-end="2026-03-21 20:29:54" data-duration="5.6分钟"/>
+<rect x="710" y="143" width="7" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 20:29:54" data-end="2026-03-21 20:34:36" data-duration="4.7分钟"/>
+<rect x="718" y="143" width="10" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 20:34:36" data-end="2026-03-21 20:41:01" data-duration="6.4分钟"/>
+<rect x="729" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 20:41:01" data-end="2026-03-21 20:43:11" data-duration="2.2分钟"/>
+<rect x="732" y="143" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 20:43:11" data-end="2026-03-21 20:47:47" data-duration="4.6分钟"/>
+<rect x="740" y="143" width="42" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 20:47:47" data-end="2026-03-21 21:13:13" data-duration="25.4分钟"/>
+<rect x="782" y="143" width="14" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 21:13:13" data-end="2026-03-21 21:21:49" data-duration="8.6分钟"/>
+<rect x="797" y="143" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 21:21:49" data-end="2026-03-21 21:25:39" data-duration="3.8分钟"/>
+<rect x="803" y="143" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 21:25:39" data-end="2026-03-21 21:30:39" data-duration="5.0分钟"/>
+<rect x="811" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 21:30:39" data-end="2026-03-21 21:30:49" data-duration="10秒"/>
+<rect x="812" y="143" width="16" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 21:30:49" data-end="2026-03-21 21:40:30" data-duration="9.7分钟"/>
+<rect x="828" y="143" width="34" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 21:40:30" data-end="2026-03-21 22:01:17" data-duration="20.8分钟"/>
+<rect x="862" y="143" width="14" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 22:01:17" data-end="2026-03-21 22:10:03" data-duration="8.8分钟"/>
+<rect x="877" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 22:10:03" data-end="2026-03-21 22:11:03" data-duration="1.0分钟"/>
+<rect x="879" y="143" width="25" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 22:11:03" data-end="2026-03-21 22:26:19" data-duration="15.3分钟"/>
+<rect x="904" y="143" width="7" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 22:26:19" data-end="2026-03-21 22:30:54" data-duration="4.6分钟"/>
+<rect x="912" y="143" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 22:30:54" data-end="2026-03-21 22:34:39" data-duration="3.8分钟"/>
+<rect x="918" y="143" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 22:34:39" data-end="2026-03-21 22:37:54" data-duration="3.2分钟"/>
+<rect x="923" y="143" width="17" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 22:37:54" data-end="2026-03-21 22:48:20" data-duration="10.4分钟"/>
+<rect x="941" y="143" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 22:48:20" data-end="2026-03-21 22:51:41" data-duration="3.4分钟"/>
+<rect x="946" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 22:51:41" data-end="2026-03-21 22:55:07" data-duration="3.4分钟"/>
+<rect x="952" y="143" width="10" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 22:55:07" data-end="2026-03-21 23:01:32" data-duration="6.4分钟"/>
+<rect x="963" y="143" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 23:01:32" data-end="2026-03-21 23:05:32" data-duration="4.0分钟"/>
+<rect x="969" y="143" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 23:05:32" data-end="2026-03-21 23:08:07" data-duration="2.6分钟"/>
+<rect x="974" y="143" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 23:08:07" data-end="2026-03-21 23:11:43" data-duration="3.6分钟"/>
+<rect x="980" y="143" width="9" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 23:11:43" data-end="2026-03-21 23:17:23" data-duration="5.7分钟"/>
+<rect x="989" y="143" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 23:17:23" data-end="2026-03-21 23:21:58" data-duration="4.6分钟"/>
+<rect x="997" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 23:21:58" data-end="2026-03-21 23:24:08" data-duration="2.2分钟"/>
+<rect x="1000" y="143" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 23:24:08" data-end="2026-03-21 23:29:19" data-duration="5.2分钟"/>
+<rect x="1009" y="143" width="9" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 23:29:19" data-end="2026-03-21 23:35:14" data-duration="5.9分钟"/>
+<rect x="1019" y="143" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 23:35:14" data-end="2026-03-21 23:40:39" data-duration="5.4分钟"/>
+<rect x="1028" y="143" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 23:40:39" data-end="2026-03-21 23:43:35" data-duration="2.9分钟"/>
+<rect x="1033" y="143" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 23:43:35" data-end="2026-03-21 23:48:45" data-duration="5.2分钟"/>
+<rect x="1042" y="143" width="7" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 23:48:45" data-end="2026-03-21 23:53:30" data-duration="4.8分钟"/>
+<rect x="1049" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 23:53:30" data-end="2026-03-21 23:56:50" data-duration="3.3分钟"/>
+<rect x="1055" y="143" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-21 23:56:50" data-end="2026-03-21 23:59:42" data-duration="2.9分钟"/>
+<rect x="1060" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-21 23:59:42" data-end="2026-03-22 00:02:37" data-duration="2.9分钟"/>
+<rect x="1065" y="143" width="16" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 00:02:37" data-end="2026-03-22 00:12:47" data-duration="10.2分钟"/>
+<rect x="1082" y="143" width="45" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 00:12:47" data-end="2026-03-22 00:40:19" data-duration="27.5分钟"/>
+<rect x="1127" y="143" width="10" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 00:40:19" data-end="2026-03-22 00:46:34" data-duration="6.2分钟"/>
+<rect x="1138" y="143" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 00:46:34" data-end="2026-03-22 00:51:10" data-duration="4.6分钟"/>
+<rect x="1146" y="143" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 00:51:10" data-end="2026-03-22 00:54:35" data-duration="3.4分钟"/>
+<rect x="1151" y="143" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 00:54:35" data-end="2026-03-22 00:59:45" data-duration="5.2分钟"/>
+<rect x="1160" y="143" width="8" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 00:59:45" data-end="2026-03-22 01:04:46" data-duration="5.0分钟"/>
+<rect x="1168" y="143" width="10" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 01:04:46" data-end="2026-03-22 01:10:56" data-duration="6.2分钟"/>
+<rect x="1178" y="143" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 01:10:56" data-end="2026-03-22 01:14:47" data-duration="3.9分钟"/>
+<rect x="1185" y="143" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 01:14:47" data-end="2026-03-22 01:19:03" data-duration="4.3分钟"/>
+<rect x="1192" y="143" width="207" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 01:19:03" data-end="2026-03-22 03:23:37" data-duration="2.1小时"/>
+<rect x="1400" y="143" width="11" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 03:23:37" data-end="2026-03-22 03:30:47" data-duration="7.2分钟"/>
+<rect x="1412" y="143" width="226" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 03:30:47" data-end="2026-03-22 05:46:57" data-duration="2.3小时"/>
+<rect x="1639" y="143" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 05:46:57" data-end="2026-03-22 05:54:33" data-duration="7.6分钟"/>
+<rect x="1651" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 05:54:33" data-end="2026-03-22 05:56:44" data-duration="2.2分钟"/>
+<rect x="1655" y="143" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 05:56:44" data-end="2026-03-22 06:02:09" data-duration="5.4分钟"/>
+<rect x="1664" y="143" width="81" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 06:02:09" data-end="2026-03-22 06:50:57" data-duration="48.8分钟"/>
+<rect x="1745" y="143" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 06:50:57" data-end="2026-03-22 06:58:18" data-duration="7.3分钟"/>
+<rect x="1757" y="143" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 06:58:18" data-end="2026-03-22 07:01:59" data-duration="3.7分钟"/>
+<rect x="1764" y="143" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 07:01:59" data-end="2026-03-22 07:06:59" data-duration="5.0分钟"/>
+<rect x="1772" y="143" width="14" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 07:06:59" data-end="2026-03-22 07:15:50" data-duration="8.8分钟"/>
+<rect x="1787" y="143" width="3" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 07:15:50" data-end="2026-03-22 07:17:45" data-duration="1.9分钟"/>
+<rect x="1790" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 07:17:45" data-end="2026-03-22 07:19:30" data-duration="1.8分钟"/>
+<rect x="1793" y="143" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 07:19:30" data-end="2026-03-22 07:24:20" data-duration="4.8分钟"/>
+<rect x="1801" y="143" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 07:24:20" data-end="2026-03-22 07:27:41" data-duration="3.4分钟"/>
+<rect x="1806" y="143" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 07:27:41" data-end="2026-03-22 07:32:06" data-duration="4.4分钟"/>
+<rect x="1814" y="143" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 07:32:06" data-end="2026-03-22 07:35:41" data-duration="3.6分钟"/>
+<rect x="1820" y="143" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 07:35:41" data-end="2026-03-22 07:41:07" data-duration="5.4分钟"/>
+<rect x="1829" y="143" width="218" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 07:41:07" data-end="2026-03-22 09:52:12" data-duration="2.2小时"/>
+<rect x="2047" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 09:52:12" data-end="2026-03-22 09:52:22" data-duration="10秒"/>
+<rect x="2048" y="143" width="174" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 09:52:22" data-end="2026-03-22 11:37:20" data-duration="1.7小时"/>
+<rect x="2222" y="143" width="3" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 11:37:20" data-end="2026-03-22 11:39:40" data-duration="2.3分钟"/>
+<rect x="2226" y="143" width="33" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 11:39:40" data-end="2026-03-22 11:59:31" data-duration="19.9分钟"/>
+<rect x="2259" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 11:59:31" data-end="2026-03-22 12:02:16" data-duration="2.8分钟"/>
+<rect x="2264" y="143" width="145" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 12:02:16" data-end="2026-03-22 13:29:33" data-duration="1.5小时"/>
+<rect x="2410" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 13:29:33" data-end="2026-03-22 13:33:08" data-duration="3.6分钟"/>
+<rect x="2415" y="143" width="29" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 13:33:08" data-end="2026-03-22 13:50:55" data-duration="17.8分钟"/>
+<rect x="2445" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 13:50:55" data-end="2026-03-22 13:51:05" data-duration="10秒"/>
+<rect x="2445" y="143" width="68" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 13:51:05" data-end="2026-03-22 14:31:53" data-duration="40.8分钟"/>
+<rect x="2513" y="143" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 14:31:53" data-end="2026-03-22 14:36:13" data-duration="4.3分钟"/>
+<rect x="2521" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 14:36:13" data-end="2026-03-22 14:37:38" data-duration="1.4分钟"/>
+<rect x="2523" y="143" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 14:37:38" data-end="2026-03-22 14:45:03" data-duration="7.4分钟"/>
+<rect x="2535" y="143" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 14:45:03" data-end="2026-03-22 14:47:30" data-duration="2.5分钟"/>
+<rect x="2539" y="143" width="10" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 14:47:30" data-end="2026-03-22 14:53:55" data-duration="6.4分钟"/>
+<rect x="2550" y="143" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 14:53:55" data-end="2026-03-22 14:56:50" data-duration="2.9分钟"/>
+<rect x="2555" y="143" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 14:56:50" data-end="2026-03-22 15:01:35" data-duration="4.8分钟"/>
+<rect x="2563" y="143" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 15:01:35" data-end="2026-03-22 15:04:51" data-duration="3.3分钟"/>
+<rect x="2568" y="143" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 15:04:51" data-end="2026-03-22 15:10:11" data-duration="5.3分钟"/>
+<rect x="2577" y="143" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 15:10:11" data-end="2026-03-22 15:12:51" data-duration="2.7分钟"/>
+<rect x="2582" y="143" width="34" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 15:12:51" data-end="2026-03-22 15:33:32" data-duration="20.7分钟"/>
+<rect x="2616" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 15:33:32" data-end="2026-03-22 15:35:23" data-duration="1.9分钟"/>
+<rect x="2619" y="143" width="372" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 15:35:23" data-end="2026-03-22 19:19:01" data-duration="3.7小时"/>
+<rect x="2992" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 19:19:01" data-end="2026-03-22 19:20:41" data-duration="1.7分钟"/>
+<rect x="2995" y="143" width="40" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 19:20:41" data-end="2026-03-22 19:45:02" data-duration="24.4分钟"/>
+<rect x="3035" y="143" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 19:45:02" data-end="2026-03-22 19:47:37" data-duration="2.6分钟"/>
+<rect x="3040" y="143" width="23" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 19:47:37" data-end="2026-03-22 20:01:53" data-duration="14.3分钟"/>
+<rect x="3063" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 20:01:53" data-end="2026-03-22 20:03:18" data-duration="1.4分钟"/>
+<rect x="3066" y="143" width="31" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 20:03:18" data-end="2026-03-22 20:22:24" data-duration="19.1分钟"/>
+<rect x="3098" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 20:22:24" data-end="2026-03-22 20:24:35" data-duration="2.2分钟"/>
+<rect x="3101" y="143" width="14" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 20:24:35" data-end="2026-03-22 20:33:25" data-duration="8.8分钟"/>
+<rect x="3116" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 20:33:25" data-end="2026-03-22 20:35:36" data-duration="2.2分钟"/>
+<rect x="3120" y="143" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 20:35:36" data-end="2026-03-22 20:43:02" data-duration="7.4分钟"/>
+<rect x="3132" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 20:43:02" data-end="2026-03-22 20:44:32" data-duration="1.5分钟"/>
+<rect x="3134" y="143" width="28" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 20:44:32" data-end="2026-03-22 21:01:38" data-duration="17.1分钟"/>
+<rect x="3163" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 21:01:38" data-end="2026-03-22 21:03:33" data-duration="1.9分钟"/>
+<rect x="3166" y="143" width="14" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 21:03:33" data-end="2026-03-22 21:12:19" data-duration="8.8分钟"/>
+<rect x="3181" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 21:12:19" data-end="2026-03-22 21:14:34" data-duration="2.2分钟"/>
+<rect x="3185" y="143" width="19" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 21:14:34" data-end="2026-03-22 21:26:19" data-duration="11.8分钟"/>
+<rect x="3204" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 21:26:19" data-end="2026-03-22 21:28:40" data-duration="2.4分钟"/>
+<rect x="3208" y="143" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 21:28:40" data-end="2026-03-22 21:36:05" data-duration="7.4分钟"/>
+<rect x="3220" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 21:36:05" data-end="2026-03-22 21:38:15" data-duration="2.2分钟"/>
+<rect x="3224" y="143" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 21:38:15" data-end="2026-03-22 21:43:41" data-duration="5.4分钟"/>
+<rect x="3233" y="143" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 21:43:41" data-end="2026-03-22 21:47:12" data-duration="3.5分钟"/>
+<rect x="3239" y="143" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 21:47:12" data-end="2026-03-22 21:52:12" data-duration="5.0分钟"/>
+<rect x="3247" y="143" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 21:52:12" data-end="2026-03-22 21:55:27" data-duration="3.2分钟"/>
+<rect x="3253" y="143" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 21:55:27" data-end="2026-03-22 22:00:38" data-duration="5.2分钟"/>
+<rect x="3261" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 22:00:38" data-end="2026-03-22 22:02:33" data-duration="1.9分钟"/>
+<rect x="3265" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 22:02:33" data-end="2026-03-22 22:05:53" data-duration="3.3分钟"/>
+<rect x="3270" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 22:05:53" data-end="2026-03-22 22:08:13" data-duration="2.3分钟"/>
+<rect x="3274" y="143" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 22:08:13" data-end="2026-03-22 22:15:39" data-duration="7.4分钟"/>
+<rect x="3286" y="143" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 22:15:39" data-end="2026-03-22 22:18:24" data-duration="2.8分钟"/>
+<rect x="3291" y="143" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 22:18:24" data-end="2026-03-22 22:24:14" data-duration="5.8分钟"/>
+<rect x="3301" y="143" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 22:24:14" data-end="2026-03-22 22:26:59" data-duration="2.8分钟"/>
+<rect x="3305" y="143" width="11" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 22:26:59" data-end="2026-03-22 22:34:00" data-duration="7.0分钟"/>
+<rect x="3317" y="143" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 22:34:00" data-end="2026-03-22 22:37:30" data-duration="3.5分钟"/>
+<rect x="3323" y="143" width="10" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 22:37:30" data-end="2026-03-22 22:43:30" data-duration="6.0分钟"/>
+<rect x="3333" y="143" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 22:43:30" data-end="2026-03-22 22:47:31" data-duration="4.0分钟"/>
+<rect x="3339" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 22:47:31" data-end="2026-03-22 22:51:06" data-duration="3.6分钟"/>
+<rect x="3345" y="143" width="7" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 22:51:06" data-end="2026-03-22 22:55:42" data-duration="4.6分钟"/>
+<rect x="3353" y="143" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 22:55:42" data-end="2026-03-22 23:00:17" data-duration="4.6分钟"/>
+<rect x="3361" y="143" width="8" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 23:00:17" data-end="2026-03-22 23:05:38" data-duration="5.3分钟"/>
+<rect x="3370" y="143" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 23:05:38" data-end="2026-03-22 23:09:23" data-duration="3.8分钟"/>
+<rect x="3376" y="143" width="11" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 23:09:23" data-end="2026-03-22 23:16:33" data-duration="7.2分钟"/>
+<rect x="3388" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 23:16:33" data-end="2026-03-22 23:19:54" data-duration="3.4分钟"/>
+<rect x="3393" y="143" width="12" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 23:19:54" data-end="2026-03-22 23:27:14" data-duration="7.3分钟"/>
+<rect x="3406" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 23:27:14" data-end="2026-03-22 23:30:49" data-duration="3.6分钟"/>
+<rect x="3412" y="143" width="8" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 23:30:49" data-end="2026-03-22 23:36:10" data-duration="5.3分钟"/>
+<rect x="3421" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 23:36:10" data-end="2026-03-22 23:39:30" data-duration="3.3分钟"/>
+<rect x="3426" y="143" width="9" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 23:39:30" data-end="2026-03-22 23:45:20" data-duration="5.8分钟"/>
+<rect x="3436" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 23:45:20" data-end="2026-03-22 23:48:40" data-duration="3.3分钟"/>
+<rect x="3441" y="143" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 23:48:40" data-end="2026-03-22 23:52:31" data-duration="3.9分钟"/>
+<rect x="3448" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-22 23:52:31" data-end="2026-03-22 23:55:06" data-duration="2.6分钟"/>
+<rect x="3452" y="143" width="10" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-22 23:55:06" data-end="2026-03-23 00:01:41" data-duration="6.6分钟"/>
+<rect x="3463" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 00:01:41" data-end="2026-03-23 00:03:26" data-duration="1.8分钟"/>
+<rect x="3466" y="143" width="84" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 00:03:26" data-end="2026-03-23 00:54:01" data-duration="50.6分钟"/>
+<rect x="3550" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 00:54:01" data-end="2026-03-23 00:54:11" data-duration="10秒"/>
+<rect x="3551" y="143" width="28" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 00:54:11" data-end="2026-03-23 01:11:22" data-duration="17.2分钟"/>
+<rect x="3579" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 01:11:22" data-end="2026-03-23 01:12:32" data-duration="1.2分钟"/>
+<rect x="3581" y="143" width="11" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 01:12:32" data-end="2026-03-23 01:19:33" data-duration="7.0分钟"/>
+<rect x="3593" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 01:19:33" data-end="2026-03-23 01:21:03" data-duration="1.5分钟"/>
+<rect x="3595" y="143" width="37" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 01:21:03" data-end="2026-03-23 01:43:25" data-duration="22.4分钟"/>
+<rect x="3633" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 01:43:25" data-end="2026-03-23 01:43:45" data-duration="20秒"/>
+<rect x="3633" y="143" width="56" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 01:43:45" data-end="2026-03-23 02:17:42" data-duration="34.0分钟"/>
+<rect x="3690" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 02:17:42" data-end="2026-03-23 02:19:17" data-duration="1.6分钟"/>
+<rect x="3692" y="143" width="12" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 02:19:17" data-end="2026-03-23 02:27:03" data-duration="7.8分钟"/>
+<rect x="3705" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 02:27:03" data-end="2026-03-23 02:29:59" data-duration="2.9分钟"/>
+<rect x="3710" y="143" width="31" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 02:29:59" data-end="2026-03-23 02:49:10" data-duration="19.2分钟"/>
+<rect x="3742" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 02:49:10" data-end="2026-03-23 02:50:55" data-duration="1.8分钟"/>
+<rect x="3745" y="143" width="54" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 02:50:55" data-end="2026-03-23 03:23:22" data-duration="32.5分钟"/>
+<rect x="3799" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 03:23:22" data-end="2026-03-23 03:24:52" data-duration="1.5分钟"/>
+<rect x="3802" y="143" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 03:24:52" data-end="2026-03-23 03:28:33" data-duration="3.7分钟"/>
+<rect x="3808" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 03:28:33" data-end="2026-03-23 03:31:14" data-duration="2.7分钟"/>
+<rect x="3812" y="143" width="16" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 03:31:14" data-end="2026-03-23 03:41:14" data-duration="10.0分钟"/>
+<rect x="3829" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 03:41:14" data-end="2026-03-23 03:44:14" data-duration="3.0分钟"/>
+<rect x="3834" y="143" width="45" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 03:44:14" data-end="2026-03-23 04:11:27" data-duration="27.2分钟"/>
+<rect x="3879" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 04:11:27" data-end="2026-03-23 04:12:47" data-duration="1.3分钟"/>
+<rect x="3882" y="143" width="41" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 04:12:47" data-end="2026-03-23 04:37:39" data-duration="24.9分钟"/>
+<rect x="3923" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 04:37:39" data-end="2026-03-23 04:40:59" data-duration="3.3分钟"/>
+<rect x="3929" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 04:40:59" data-end="2026-03-23 04:42:34" data-duration="1.6分钟"/>
+<rect x="3931" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 04:42:34" data-end="2026-03-23 04:42:44" data-duration="10秒"/>
+<rect x="3931" y="143" width="8" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 04:42:44" data-end="2026-03-23 04:48:04" data-duration="5.3分钟"/>
+<rect x="3940" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 04:48:04" data-end="2026-03-23 04:51:39" data-duration="3.6分钟"/>
+<rect x="3946" y="143" width="13" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 04:51:39" data-end="2026-03-23 05:00:00" data-duration="8.3分钟"/>
+<rect x="3960" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 05:00:00" data-end="2026-03-23 05:03:25" data-duration="3.4分钟"/>
+<rect x="3966" y="143" width="29" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 05:03:25" data-end="2026-03-23 05:21:01" data-duration="17.6分钟"/>
+<rect x="3995" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 05:21:01" data-end="2026-03-23 05:24:27" data-duration="3.4分钟"/>
+<rect x="4001" y="143" width="19" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 05:24:27" data-end="2026-03-23 05:36:07" data-duration="11.7分钟"/>
+<rect x="4020" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 05:36:07" data-end="2026-03-23 05:37:52" data-duration="1.8分钟"/>
+<rect x="4023" y="143" width="18" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 05:37:52" data-end="2026-03-23 05:48:58" data-duration="11.1分钟"/>
+<rect x="4042" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 05:48:58" data-end="2026-03-23 05:49:58" data-duration="1.0分钟"/>
+<rect x="4044" y="143" width="50" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 05:49:58" data-end="2026-03-23 06:20:26" data-duration="30.5分钟"/>
+<rect x="4094" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 06:20:26" data-end="2026-03-23 06:21:36" data-duration="1.2分钟"/>
+<rect x="4096" y="143" width="41" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 06:21:36" data-end="2026-03-23 06:46:28" data-duration="24.9分钟"/>
+<rect x="4138" y="143" width="3" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 06:46:28" data-end="2026-03-23 06:48:23" data-duration="1.9分钟"/>
+<rect x="4141" y="143" width="24" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 06:48:23" data-end="2026-03-23 07:03:00" data-duration="14.6分钟"/>
+<rect x="4165" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 07:03:00" data-end="2026-03-23 07:05:25" data-duration="2.4分钟"/>
+<rect x="4169" y="143" width="43" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 07:05:25" data-end="2026-03-23 07:31:26" data-duration="26.0分钟"/>
+<rect x="4213" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 07:31:26" data-end="2026-03-23 07:32:52" data-duration="1.4分钟"/>
+<rect x="4215" y="143" width="37" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 07:32:52" data-end="2026-03-23 07:55:08" data-duration="22.3分钟"/>
+<rect x="4252" y="143" width="3" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 07:55:08" data-end="2026-03-23 07:57:03" data-duration="1.9分钟"/>
+<rect x="4255" y="143" width="60" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 07:57:03" data-end="2026-03-23 08:33:11" data-duration="36.1分钟"/>
+<rect x="4316" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 08:33:11" data-end="2026-03-23 08:35:57" data-duration="2.8分钟"/>
+<rect x="4320" y="143" width="24" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 08:35:57" data-end="2026-03-23 08:50:22" data-duration="14.4分钟"/>
+<rect x="4344" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 08:50:22" data-end="2026-03-23 08:53:43" data-duration="3.4分钟"/>
+<rect x="4350" y="143" width="37" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 08:53:43" data-end="2026-03-23 09:15:59" data-duration="22.3分钟"/>
+<rect x="4387" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 09:15:59" data-end="2026-03-23 09:18:34" data-duration="2.6分钟"/>
+<rect x="4391" y="143" width="76" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 09:18:34" data-end="2026-03-23 10:04:33" data-duration="46.0分钟"/>
+<rect x="4468" y="143" width="3" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 10:04:33" data-end="2026-03-23 10:06:28" data-duration="1.9分钟"/>
+<rect x="4471" y="143" width="22" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 10:06:28" data-end="2026-03-23 10:19:40" data-duration="13.2分钟"/>
+<rect x="4493" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 10:19:40" data-end="2026-03-23 10:21:15" data-duration="1.6分钟"/>
+<rect x="4496" y="143" width="12" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 10:21:15" data-end="2026-03-23 10:28:51" data-duration="7.6分钟"/>
+<rect x="4508" y="143" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 10:28:51" data-end="2026-03-23 10:34:06" data-duration="5.2分钟"/>
+<rect x="4517" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 10:34:06" data-end="2026-03-23 10:35:41" data-duration="1.6分钟"/>
+<rect x="4520" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 10:35:41" data-end="2026-03-23 10:38:42" data-duration="3.0分钟"/>
+<rect x="4525" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 10:38:42" data-end="2026-03-23 10:39:57" data-duration="1.2分钟"/>
+<rect x="4527" y="143" width="14" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 10:39:57" data-end="2026-03-23 10:48:57" data-duration="9.0分钟"/>
+<rect x="4542" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 10:48:57" data-end="2026-03-23 10:50:32" data-duration="1.6分钟"/>
+<rect x="4544" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 10:50:32" data-end="2026-03-23 10:51:02" data-duration="30秒"/>
+<rect x="4545" y="143" width="14" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 10:51:02" data-end="2026-03-23 10:59:33" data-duration="8.5分钟"/>
+<rect x="4560" y="143" width="3" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 10:59:33" data-end="2026-03-23 11:01:33" data-duration="2.0分钟"/>
+<rect x="4563" y="143" width="15" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 11:01:33" data-end="2026-03-23 11:10:59" data-duration="9.4分钟"/>
+<rect x="4579" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 11:10:59" data-end="2026-03-23 11:13:44" data-duration="2.8分钟"/>
+<rect x="4583" y="143" width="14" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 11:13:44" data-end="2026-03-23 11:22:44" data-duration="9.0分钟"/>
+<rect x="4598" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 11:22:44" data-end="2026-03-23 11:25:09" data-duration="2.4分钟"/>
+<rect x="4602" y="143" width="20" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 11:25:09" data-end="2026-03-23 11:37:25" data-duration="12.3分钟"/>
+<rect x="4623" y="143" width="3" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 11:37:25" data-end="2026-03-23 11:39:35" data-duration="2.2分钟"/>
+<rect x="4626" y="143" width="14" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 11:39:35" data-end="2026-03-23 11:48:01" data-duration="8.4分钟"/>
+<rect x="4640" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 11:48:01" data-end="2026-03-23 11:51:11" data-duration="3.2分钟"/>
+<rect x="4646" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 11:51:11" data-end="2026-03-23 11:53:11" data-duration="2.0分钟"/>
+<rect x="4649" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 11:53:11" data-end="2026-03-23 11:56:11" data-duration="3.0分钟"/>
+<rect x="4654" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 11:56:11" data-end="2026-03-23 11:57:26" data-duration="1.2分钟"/>
+<rect x="4656" y="143" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 11:57:26" data-end="2026-03-23 12:01:47" data-duration="4.3分钟"/>
+<rect x="4663" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 12:01:47" data-end="2026-03-23 12:03:22" data-duration="1.6分钟"/>
+<rect x="4666" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 12:03:22" data-end="2026-03-23 12:05:07" data-duration="1.8分钟"/>
+<rect x="4669" y="143" width="9" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 12:05:07" data-end="2026-03-23 12:10:47" data-duration="5.7分钟"/>
+<rect x="4678" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 12:10:47" data-end="2026-03-23 12:12:32" data-duration="1.8分钟"/>
+<rect x="4681" y="143" width="10" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 12:12:32" data-end="2026-03-23 12:18:39" data-duration="6.1分钟"/>
+<rect x="4691" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 12:18:39" data-end="2026-03-23 12:22:14" data-duration="3.6分钟"/>
+<rect x="4697" y="143" width="11" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 12:22:14" data-end="2026-03-23 12:29:15" data-duration="7.0分钟"/>
+<rect x="4709" y="143" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 12:29:15" data-end="2026-03-23 12:34:05" data-duration="4.8分钟"/>
+<rect x="4717" y="143" width="7" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 12:34:05" data-end="2026-03-23 12:38:50" data-duration="4.8分钟"/>
+<rect x="4725" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 12:38:50" data-end="2026-03-23 12:42:00" data-duration="3.2分钟"/>
+<rect x="4730" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 12:42:00" data-end="2026-03-23 12:43:15" data-duration="1.2分钟"/>
+<rect x="4732" y="143" width="20" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 12:43:15" data-end="2026-03-23 12:55:26" data-duration="12.2分钟"/>
+<rect x="4753" y="143" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 12:55:26" data-end="2026-03-23 12:58:21" data-duration="2.9分钟"/>
+<rect x="4758" y="143" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 12:58:21" data-end="2026-03-23 13:03:57" data-duration="5.6分钟"/>
+<rect x="4767" y="143" width="9" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 13:03:57" data-end="2026-03-23 13:09:47" data-duration="5.8分钟"/>
+<rect x="4777" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 13:09:47" data-end="2026-03-23 13:12:32" data-duration="2.8分钟"/>
+<rect x="4781" y="143" width="16" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 13:12:32" data-end="2026-03-23 13:22:33" data-duration="10.0分钟"/>
+<rect x="4798" y="143" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 13:22:33" data-end="2026-03-23 13:27:08" data-duration="4.6分钟"/>
+<rect x="4805" y="143" width="23" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 13:27:08" data-end="2026-03-23 13:41:20" data-duration="14.2分钟"/>
+<rect x="4829" y="143" width="10" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 13:41:20" data-end="2026-03-23 13:47:55" data-duration="6.6分钟"/>
+<rect x="4840" y="143" width="23" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 13:47:55" data-end="2026-03-23 14:02:11" data-duration="14.3分钟"/>
+<rect x="4864" y="143" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 14:02:11" data-end="2026-03-23 14:06:22" data-duration="4.2分钟"/>
+<rect x="4871" y="143" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 14:06:22" data-end="2026-03-23 14:09:12" data-duration="2.8分钟"/>
+<rect x="4876" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 14:09:12" data-end="2026-03-23 14:12:32" data-duration="3.3分钟"/>
+<rect x="4881" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 14:12:32" data-end="2026-03-23 14:13:27" data-duration="55秒"/>
+<rect x="4883" y="143" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 14:13:27" data-end="2026-03-23 14:17:27" data-duration="4.0分钟"/>
+<rect x="4889" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 14:17:27" data-end="2026-03-23 14:19:47" data-duration="2.3分钟"/>
+<rect x="4893" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 14:19:47" data-end="2026-03-23 14:23:08" data-duration="3.4分钟"/>
+<rect x="4899" y="143" width="10" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 14:23:08" data-end="2026-03-23 14:29:33" data-duration="6.4分钟"/>
+<rect x="4910" y="143" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 14:29:33" data-end="2026-03-23 14:33:33" data-duration="4.0分钟"/>
+<rect x="4916" y="143" width="11" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 14:33:33" data-end="2026-03-23 14:40:24" data-duration="6.8分钟"/>
+<rect x="4928" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 14:40:24" data-end="2026-03-23 14:43:24" data-duration="3.0分钟"/>
+<rect x="4933" y="143" width="25" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 14:43:24" data-end="2026-03-23 14:58:36" data-duration="15.2分钟"/>
+<rect x="4958" y="143" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 14:58:36" data-end="2026-03-23 15:02:31" data-duration="3.9分钟"/>
+<rect x="4964" y="143" width="18" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 15:02:31" data-end="2026-03-23 15:13:22" data-duration="10.8分钟"/>
+<rect x="4983" y="143" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 15:13:22" data-end="2026-03-23 15:18:42" data-duration="5.3分钟"/>
+<rect x="4991" y="143" width="8" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 15:18:42" data-end="2026-03-23 15:23:38" data-duration="4.9分钟"/>
+<rect x="5000" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 15:23:38" data-end="2026-03-23 15:26:48" data-duration="3.2分钟"/>
+<rect x="5005" y="143" width="17" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 15:26:48" data-end="2026-03-23 15:37:18" data-duration="10.5分钟"/>
+<rect x="5022" y="143" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 15:37:18" data-end="2026-03-23 15:41:14" data-duration="3.9分钟"/>
+<rect x="5029" y="143" width="14" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 15:41:14" data-end="2026-03-23 15:49:49" data-duration="8.6分钟"/>
+<rect x="5043" y="143" width="13" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 15:49:49" data-end="2026-03-23 15:57:45" data-duration="7.9分钟"/>
+<rect x="5057" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 15:57:45" data-end="2026-03-23 15:58:00" data-duration="15秒"/>
+<rect x="5057" y="143" width="73" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 15:58:00" data-end="2026-03-23 16:42:22" data-duration="44.4分钟"/>
+<rect x="5131" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 16:42:22" data-end="2026-03-23 16:43:49" data-duration="1.4分钟"/>
+<rect x="5133" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 16:43:49" data-end="2026-03-23 16:46:50" data-duration="3.0分钟"/>
+<rect x="5138" y="143" width="16" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 16:46:50" data-end="2026-03-23 16:56:35" data-duration="9.8分钟"/>
+<rect x="5155" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 16:56:35" data-end="2026-03-23 17:00:10" data-duration="3.6分钟"/>
+<rect x="5161" y="143" width="24" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 17:00:10" data-end="2026-03-23 17:15:01" data-duration="14.8分钟"/>
+<rect x="5185" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 17:15:01" data-end="2026-03-23 17:17:36" data-duration="2.6分钟"/>
+<rect x="5190" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 17:17:36" data-end="2026-03-23 17:19:22" data-duration="1.8分钟"/>
+<rect x="5193" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 17:19:22" data-end="2026-03-23 17:20:17" data-duration="55秒"/>
+<rect x="5194" y="143" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 17:20:17" data-end="2026-03-23 17:22:47" data-duration="2.5分钟"/>
+<rect x="5198" y="143" width="17" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 17:22:47" data-end="2026-03-23 17:33:12" data-duration="10.4分钟"/>
+<rect x="5216" y="143" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 17:33:12" data-end="2026-03-23 17:36:53" data-duration="3.7分钟"/>
+<rect x="5222" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 17:36:53" data-end="2026-03-23 17:38:13" data-duration="1.3分钟"/>
+<rect x="5224" y="143" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 17:38:13" data-end="2026-03-23 17:41:48" data-duration="3.6分钟"/>
+<rect x="5230" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 17:41:48" data-end="2026-03-23 17:44:18" data-duration="2.5分钟"/>
+<rect x="5234" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 17:44:18" data-end="2026-03-23 17:44:33" data-duration="15秒"/>
+<rect x="5235" y="143" width="32" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 17:44:33" data-end="2026-03-23 18:03:59" data-duration="19.4分钟"/>
+<rect x="5267" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 18:03:59" data-end="2026-03-23 18:05:26" data-duration="1.4分钟"/>
+<rect x="5269" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 18:05:26" data-end="2026-03-23 18:05:51" data-duration="25秒"/>
+<rect x="5270" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 18:05:51" data-end="2026-03-23 18:06:36" data-duration="45秒"/>
+<rect x="5271" y="143" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 18:06:36" data-end="2026-03-23 18:10:46" data-duration="4.2分钟"/>
+<rect x="5278" y="143" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 18:10:46" data-end="2026-03-23 18:13:26" data-duration="2.7分钟"/>
+<rect x="5283" y="143" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 18:13:26" data-end="2026-03-23 18:17:11" data-duration="3.8分钟"/>
+<rect x="5289" y="143" width="16" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 18:17:11" data-end="2026-03-23 18:26:52" data-duration="9.7分钟"/>
+<rect x="5305" y="143" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 18:26:52" data-end="2026-03-23 18:30:42" data-duration="3.8分钟"/>
+<rect x="5311" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 18:30:42" data-end="2026-03-23 18:32:42" data-duration="2.0分钟"/>
+<rect x="5315" y="143" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 18:32:42" data-end="2026-03-23 18:36:18" data-duration="3.6分钟"/>
+<rect x="5321" y="143" width="13" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 18:36:18" data-end="2026-03-23 18:44:33" data-duration="8.2分钟"/>
+<rect x="5335" y="143" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 18:44:33" data-end="2026-03-23 18:50:28" data-duration="5.9分钟"/>
+<rect x="5344" y="143" width="18" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 18:50:28" data-end="2026-03-23 19:01:19" data-duration="10.8分钟"/>
+<rect x="5362" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 19:01:19" data-end="2026-03-23 19:04:54" data-duration="3.6分钟"/>
+<rect x="5368" y="143" width="11" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 19:04:54" data-end="2026-03-23 19:11:40" data-duration="6.8分钟"/>
+<rect x="5380" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 19:11:40" data-end="2026-03-23 19:14:50" data-duration="3.2分钟"/>
+<rect x="5385" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 19:14:50" data-end="2026-03-23 19:16:11" data-duration="1.4分钟"/>
+<rect x="5387" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 19:16:11" data-end="2026-03-23 19:17:06" data-duration="55秒"/>
+<rect x="5389" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 19:17:06" data-end="2026-03-23 19:18:31" data-duration="1.4分钟"/>
+<rect x="5391" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 19:18:31" data-end="2026-03-23 19:21:41" data-duration="3.2分钟"/>
+<rect x="5396" y="143" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 19:21:41" data-end="2026-03-23 19:25:32" data-duration="3.9分钟"/>
+<rect x="5403" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 19:25:32" data-end="2026-03-23 19:28:27" data-duration="2.9分钟"/>
+<rect x="5408" y="143" width="36" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 19:28:27" data-end="2026-03-23 19:50:03" data-duration="21.6分钟"/>
+<rect x="5444" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 19:50:03" data-end="2026-03-23 19:52:38" data-duration="2.6分钟"/>
+<rect x="5448" y="143" width="12" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 19:52:38" data-end="2026-03-23 20:00:04" data-duration="7.4分钟"/>
+<rect x="5460" y="143" width="14" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 20:00:04" data-end="2026-03-23 20:08:54" data-duration="8.8分钟"/>
+<rect x="5475" y="143" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 20:08:54" data-end="2026-03-23 20:13:00" data-duration="4.1分钟"/>
+<rect x="5482" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 20:13:00" data-end="2026-03-23 20:16:25" data-duration="3.4分钟"/>
+<rect x="5488" y="143" width="10" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 20:16:25" data-end="2026-03-23 20:22:50" data-duration="6.4分钟"/>
+<rect x="5498" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 20:22:50" data-end="2026-03-23 20:26:15" data-duration="3.4分钟"/>
+<rect x="5504" y="143" width="15" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 20:26:15" data-end="2026-03-23 20:35:22" data-duration="9.1分钟"/>
+<rect x="5519" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 20:35:22" data-end="2026-03-23 20:38:32" data-duration="3.2分钟"/>
+<rect x="5524" y="143" width="17" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 20:38:32" data-end="2026-03-23 20:49:03" data-duration="10.5分钟"/>
+<rect x="5542" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 20:49:03" data-end="2026-03-23 20:50:13" data-duration="1.2分钟"/>
+<rect x="5544" y="143" width="7" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 20:50:13" data-end="2026-03-23 20:54:28" data-duration="4.2分钟"/>
+<rect x="5551" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 20:54:28" data-end="2026-03-23 20:57:54" data-duration="3.4分钟"/>
+<rect x="5557" y="143" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 20:57:54" data-end="2026-03-23 20:59:54" data-duration="2.0分钟"/>
+<rect x="5560" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 20:59:54" data-end="2026-03-23 21:00:04" data-duration="10秒"/>
+<rect x="5560" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 21:00:04" data-end="2026-03-23 21:00:49" data-duration="45秒"/>
+<rect x="5562" y="143" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 21:00:49" data-end="2026-03-23 21:03:49" data-duration="3.0分钟"/>
+<rect x="5567" y="143" width="18" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 21:03:49" data-end="2026-03-23 21:14:50" data-duration="11.0分钟"/>
+<rect x="5585" y="143" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 21:14:50" data-end="2026-03-23 21:19:10" data-duration="4.3分钟"/>
+<rect x="5592" y="143" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 21:19:10" data-end="2026-03-23 21:20:05" data-duration="55秒"/>
+<rect x="5594" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 21:20:05" data-end="2026-03-23 21:20:55" data-duration="50秒"/>
+<rect x="5595" y="143" width="12" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 21:20:55" data-end="2026-03-23 21:28:40" data-duration="7.8分钟"/>
+<rect x="5608" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 21:28:40" data-end="2026-03-23 21:31:11" data-duration="2.5分钟"/>
+<rect x="5612" y="143" width="13" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 21:31:11" data-end="2026-03-23 21:39:11" data-duration="8.0分钟"/>
+<rect x="5626" y="143" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 21:39:11" data-end="2026-03-23 21:41:56" data-duration="2.8分钟"/>
+<rect x="5630" y="143" width="13" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 21:41:56" data-end="2026-03-23 21:50:03" data-duration="8.1分钟"/>
+<rect x="5644" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 21:50:03" data-end="2026-03-23 21:51:33" data-duration="1.5分钟"/>
+<rect x="5646" y="143" width="16" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="2026-03-23 21:51:33" data-end="2026-03-23 22:01:39" data-duration="10.1分钟"/>
+<rect x="5663" y="143" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="2026-03-23 22:01:39" data-end="2026-03-23 22:01:39" data-duration="0秒"/>
+<circle cx="148" cy="155" r="6" fill="#2196F3" stroke="white" stroke-width="2" class="start-marker" data-time="2026-03-21 14:52:24" data-session="03/21 14:52"/>
+<text x="130" y="155" text-anchor="end" dominant-baseline="middle" font-size="11" fill="#666">03/21 14:52</text>
+<text x="160" y="205" text-anchor="middle" font-size="11" fill="#666">15:00</text>
+<text x="260" y="205" text-anchor="middle" font-size="11" fill="#666">16:00</text>
+<text x="360" y="205" text-anchor="middle" font-size="11" fill="#666">17:00</text>
+<text x="460" y="205" text-anchor="middle" font-size="11" fill="#666">18:00</text>
+<text x="560" y="205" text-anchor="middle" font-size="11" fill="#666">19:00</text>
+<text x="660" y="205" text-anchor="middle" font-size="11" fill="#666">20:00</text>
+<text x="760" y="205" text-anchor="middle" font-size="11" fill="#666">21:00</text>
+<text x="860" y="205" text-anchor="middle" font-size="11" fill="#666">22:00</text>
+<text x="960" y="205" text-anchor="middle" font-size="11" fill="#666">23:00</text>
+<text x="1060" y="205" text-anchor="middle" font-size="11" fill="#666">00:00</text>
+<text x="1160" y="205" text-anchor="middle" font-size="11" fill="#666">01:00</text>
+<text x="1260" y="205" text-anchor="middle" font-size="11" fill="#666">02:00</text>
+<text x="1360" y="205" text-anchor="middle" font-size="11" fill="#666">03:00</text>
+<text x="1460" y="205" text-anchor="middle" font-size="11" fill="#666">04:00</text>
+<text x="1560" y="205" text-anchor="middle" font-size="11" fill="#666">05:00</text>
+<text x="1660" y="205" text-anchor="middle" font-size="11" fill="#666">06:00</text>
+<text x="1760" y="205" text-anchor="middle" font-size="11" fill="#666">07:00</text>
+<text x="1860" y="205" text-anchor="middle" font-size="11" fill="#666">08:00</text>
+<text x="1960" y="205" text-anchor="middle" font-size="11" fill="#666">09:00</text>
+<text x="2060" y="205" text-anchor="middle" font-size="11" fill="#666">10:00</text>
+<text x="2160" y="205" text-anchor="middle" font-size="11" fill="#666">11:00</text>
+<text x="2260" y="205" text-anchor="middle" font-size="11" fill="#666">12:00</text>
+<text x="2360" y="205" text-anchor="middle" font-size="11" fill="#666">13:00</text>
+<text x="2460" y="205" text-anchor="middle" font-size="11" fill="#666">14:00</text>
+<text x="2560" y="205" text-anchor="middle" font-size="11" fill="#666">15:00</text>
+<text x="2660" y="205" text-anchor="middle" font-size="11" fill="#666">16:00</text>
+<text x="2760" y="205" text-anchor="middle" font-size="11" fill="#666">17:00</text>
+<text x="2860" y="205" text-anchor="middle" font-size="11" fill="#666">18:00</text>
+<text x="2960" y="205" text-anchor="middle" font-size="11" fill="#666">19:00</text>
+<text x="3060" y="205" text-anchor="middle" font-size="11" fill="#666">20:00</text>
+<text x="3160" y="205" text-anchor="middle" font-size="11" fill="#666">21:00</text>
+<text x="3260" y="205" text-anchor="middle" font-size="11" fill="#666">22:00</text>
+<text x="3360" y="205" text-anchor="middle" font-size="11" fill="#666">23:00</text>
+<text x="3460" y="205" text-anchor="middle" font-size="11" fill="#666">00:00</text>
+<text x="3560" y="205" text-anchor="middle" font-size="11" fill="#666">01:00</text>
+<text x="3660" y="205" text-anchor="middle" font-size="11" fill="#666">02:00</text>
+<text x="3760" y="205" text-anchor="middle" font-size="11" fill="#666">03:00</text>
+<text x="3860" y="205" text-anchor="middle" font-size="11" fill="#666">04:00</text>
+<text x="3960" y="205" text-anchor="middle" font-size="11" fill="#666">05:00</text>
+<text x="4060" y="205" text-anchor="middle" font-size="11" fill="#666">06:00</text>
+<text x="4160" y="205" text-anchor="middle" font-size="11" fill="#666">07:00</text>
+<text x="4260" y="205" text-anchor="middle" font-size="11" fill="#666">08:00</text>
+<text x="4360" y="205" text-anchor="middle" font-size="11" fill="#666">09:00</text>
+<text x="4460" y="205" text-anchor="middle" font-size="11" fill="#666">10:00</text>
+<text x="4560" y="205" text-anchor="middle" font-size="11" fill="#666">11:00</text>
+<text x="4660" y="205" text-anchor="middle" font-size="11" fill="#666">12:00</text>
+<text x="4760" y="205" text-anchor="middle" font-size="11" fill="#666">13:00</text>
+<text x="4860" y="205" text-anchor="middle" font-size="11" fill="#666">14:00</text>
+<text x="4960" y="205" text-anchor="middle" font-size="11" fill="#666">15:00</text>
+<text x="5060" y="205" text-anchor="middle" font-size="11" fill="#666">16:00</text>
+<text x="5160" y="205" text-anchor="middle" font-size="11" fill="#666">17:00</text>
+<text x="5260" y="205" text-anchor="middle" font-size="11" fill="#666">18:00</text>
+<text x="5360" y="205" text-anchor="middle" font-size="11" fill="#666">19:00</text>
+<text x="5460" y="205" text-anchor="middle" font-size="11" fill="#666">20:00</text>
+<text x="5560" y="205" text-anchor="middle" font-size="11" fill="#666">21:00</text>
+<text x="5660" y="205" text-anchor="middle" font-size="11" fill="#666">22:00</text>
+<text x="1060" y="60" text-anchor="middle" font-size="11" fill="#999">03/22</text>
+<text x="3460" y="60" text-anchor="middle" font-size="11" fill="#999">03/23</text>
+</svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="days-section">
+            <h2>📅 每日详情</h2>
+            
+        <div class="day-section" data-date="2026-03-21">
+            <div class="day-header">
+                <h3>📅 2026-03-21</h3>
+                <div class="day-stats">
+                    <span class="stat up">✅ 1.5天 (67.0%)</span>
+                    <span class="stat down">❌ 18.2小时</span>
+                    <button class="view-detail-btn" onclick="showDate('2026-03-21')">查看详情</button>
+                </div>
+            </div>
+            <div class="day-chart-wrapper">
+                <div class="day-chart-scroll">
+                    <svg width="2530" height="210" data-date="2026-03-21" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="2530" height="210" fill="#fafafa"/>
+<rect x="100" y="60" width="2400" height="50" fill="white" stroke="#f0f0f0" stroke-width="1"/>
+<rect x="100" y="110" width="2400" height="50" fill="white" stroke="#f0f0f0" stroke-width="1"/>
+<line x1="100" y1="55" x2="100" y2="165" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="500" y1="55" x2="500" y2="165" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="900" y1="55" x2="900" y2="165" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="1300" y1="55" x2="1300" y2="165" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="1700" y1="55" x2="1700" y2="165" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="2100" y1="55" x2="2100" y2="165" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="2500" y1="55" x2="2500" y2="165" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<rect x="1579.25" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="14:47:33" data-end="14:47:33" data-duration="0秒"/>
+<circle cx="1579.25" cy="85" r="6" fill="#2196F3" stroke="white" stroke-width="2" class="start-marker" data-time="14:47:33"/>
+<text x="90" y="85" text-anchor="end" dominant-baseline="middle" font-size="11" fill="#666">14:47</text>
+<rect x="1587" y="123" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="14:52:24" data-end="14:52:54" data-duration="30秒"/>
+<rect x="1588" y="123" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="14:52:54" data-end="14:53:09" data-duration="15秒"/>
+<rect x="1588" y="123" width="391" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="14:53:09" data-end="18:47:52" data-duration="3.9小时"/>
+<rect x="1979" y="123" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="18:47:52" data-end="18:53:52" data-duration="6.0分钟"/>
+<rect x="1989" y="123" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="18:53:52" data-end="18:58:03" data-duration="4.2分钟"/>
+<rect x="1996" y="123" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="18:58:03" data-end="19:03:48" data-duration="5.8分钟"/>
+<rect x="2006" y="123" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="19:03:48" data-end="19:07:38" data-duration="3.8分钟"/>
+<rect x="2012" y="123" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="19:07:38" data-end="19:15:24" data-duration="7.8分钟"/>
+<rect x="2025" y="123" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="19:15:24" data-end="19:15:40" data-duration="16秒"/>
+<rect x="2026" y="123" width="11" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="19:15:40" data-end="19:22:40" data-duration="7.0分钟"/>
+<rect x="2037" y="123" width="7" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="19:22:40" data-end="19:27:16" data-duration="4.6分钟"/>
+<rect x="2045" y="123" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="19:27:16" data-end="19:32:11" data-duration="4.9分钟"/>
+<rect x="2053" y="123" width="19" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="19:32:11" data-end="19:43:47" data-duration="11.6分钟"/>
+<rect x="2072" y="123" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="19:43:47" data-end="19:51:22" data-duration="7.6分钟"/>
+<rect x="2085" y="123" width="8" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="19:51:22" data-end="19:56:32" data-duration="5.2分钟"/>
+<rect x="2094" y="123" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="19:56:32" data-end="20:01:48" data-duration="5.3分钟"/>
+<rect x="2103" y="123" width="18" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="20:01:48" data-end="20:13:03" data-duration="11.2分钟"/>
+<rect x="2121" y="123" width="13" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="20:13:03" data-end="20:21:14" data-duration="8.2分钟"/>
+<rect x="2135" y="123" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="20:21:14" data-end="20:24:19" data-duration="3.1分钟"/>
+<rect x="2140" y="123" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="20:24:19" data-end="20:29:54" data-duration="5.6分钟"/>
+<rect x="2149" y="123" width="7" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="20:29:54" data-end="20:34:36" data-duration="4.7分钟"/>
+<rect x="2157" y="123" width="10" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="20:34:36" data-end="20:41:01" data-duration="6.4分钟"/>
+<rect x="2168" y="123" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="20:41:01" data-end="20:43:11" data-duration="2.2分钟"/>
+<rect x="2171" y="123" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="20:43:11" data-end="20:47:47" data-duration="4.6分钟"/>
+<rect x="2179" y="123" width="42" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="20:47:47" data-end="21:13:13" data-duration="25.4分钟"/>
+<rect x="2222" y="123" width="14" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="21:13:13" data-end="21:21:49" data-duration="8.6分钟"/>
+<rect x="2236" y="123" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:21:49" data-end="21:25:39" data-duration="3.8分钟"/>
+<rect x="2242" y="123" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="21:25:39" data-end="21:30:39" data-duration="5.0分钟"/>
+<rect x="2251" y="123" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:30:39" data-end="21:30:49" data-duration="10秒"/>
+<rect x="2251" y="123" width="16" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="21:30:49" data-end="21:40:30" data-duration="9.7分钟"/>
+<rect x="2267" y="123" width="34" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:40:30" data-end="22:01:17" data-duration="20.8分钟"/>
+<rect x="2302" y="123" width="14" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="22:01:17" data-end="22:10:03" data-duration="8.8分钟"/>
+<rect x="2316" y="123" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="22:10:03" data-end="22:11:03" data-duration="1.0分钟"/>
+<rect x="2318" y="123" width="25" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="22:11:03" data-end="22:26:19" data-duration="15.3分钟"/>
+<rect x="2343" y="123" width="7" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="22:26:19" data-end="22:30:54" data-duration="4.6分钟"/>
+<rect x="2351" y="123" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="22:30:54" data-end="22:34:39" data-duration="3.8分钟"/>
+<rect x="2357" y="123" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="22:34:39" data-end="22:37:54" data-duration="3.2分钟"/>
+<rect x="2363" y="123" width="17" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="22:37:54" data-end="22:48:20" data-duration="10.4分钟"/>
+<rect x="2380" y="123" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="22:48:20" data-end="22:51:41" data-duration="3.4分钟"/>
+<rect x="2386" y="123" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="22:51:41" data-end="22:55:07" data-duration="3.4分钟"/>
+<rect x="2391" y="123" width="10" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="22:55:07" data-end="23:01:32" data-duration="6.4分钟"/>
+<rect x="2402" y="123" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="23:01:32" data-end="23:05:32" data-duration="4.0分钟"/>
+<rect x="2409" y="123" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="23:05:32" data-end="23:08:07" data-duration="2.6分钟"/>
+<rect x="2413" y="123" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="23:08:07" data-end="23:11:43" data-duration="3.6分钟"/>
+<rect x="2419" y="123" width="9" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="23:11:43" data-end="23:17:23" data-duration="5.7分钟"/>
+<rect x="2428" y="123" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="23:17:23" data-end="23:21:58" data-duration="4.6分钟"/>
+<rect x="2436" y="123" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="23:21:58" data-end="23:24:08" data-duration="2.2分钟"/>
+<rect x="2440" y="123" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="23:24:08" data-end="23:29:19" data-duration="5.2分钟"/>
+<rect x="2448" y="123" width="9" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="23:29:19" data-end="23:35:14" data-duration="5.9分钟"/>
+<rect x="2458" y="123" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="23:35:14" data-end="23:40:39" data-duration="5.4分钟"/>
+<rect x="2467" y="123" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="23:40:39" data-end="23:43:35" data-duration="2.9分钟"/>
+<rect x="2472" y="123" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="23:43:35" data-end="23:48:45" data-duration="5.2分钟"/>
+<rect x="2481" y="123" width="7" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="23:48:45" data-end="23:53:30" data-duration="4.8分钟"/>
+<rect x="2489" y="123" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="23:53:30" data-end="23:56:50" data-duration="3.3分钟"/>
+<rect x="2494" y="123" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="23:56:50" data-end="23:59:42" data-duration="2.9分钟"/>
+<rect x="2499.5" y="123" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="23:59:42" data-end="23:59:42" data-duration="0秒"/>
+<circle cx="1587.3333333333333" cy="135" r="6" fill="#2196F3" stroke="white" stroke-width="2" class="start-marker" data-time="14:52:24"/>
+<text x="90" y="135" text-anchor="end" dominant-baseline="middle" font-size="11" fill="#666">14:52</text>
+<text x="100" y="180" text-anchor="middle" font-size="11" fill="#666">00:00</text>
+<text x="500" y="180" text-anchor="middle" font-size="11" fill="#666">04:00</text>
+<text x="900" y="180" text-anchor="middle" font-size="11" fill="#666">08:00</text>
+<text x="1300" y="180" text-anchor="middle" font-size="11" fill="#666">12:00</text>
+<text x="1700" y="180" text-anchor="middle" font-size="11" fill="#666">16:00</text>
+<text x="2100" y="180" text-anchor="middle" font-size="11" fill="#666">20:00</text>
+<text x="2500" y="180" text-anchor="middle" font-size="11" fill="#666">24:00</text>
+<text x="1265" y="35" text-anchor="middle" font-size="14" fill="#333" font-weight="bold">2026-03-21</text>
+</svg>
+                </div>
+            </div>
+        </div>
+        
+        <div class="day-section" data-date="2026-03-22">
+            <div class="day-header">
+                <h3>📅 2026-03-22</h3>
+                <div class="day-stats">
+                    <span class="stat up">✅ 1.5天 (67.0%)</span>
+                    <span class="stat down">❌ 18.2小时</span>
+                    <button class="view-detail-btn" onclick="showDate('2026-03-22')">查看详情</button>
+                </div>
+            </div>
+            <div class="day-chart-wrapper">
+                <div class="day-chart-scroll">
+                    <svg width="2530" height="160" data-date="2026-03-22" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="2530" height="160" fill="#fafafa"/>
+<rect x="100" y="60" width="2400" height="50" fill="white" stroke="#f0f0f0" stroke-width="1"/>
+<line x1="100" y1="55" x2="100" y2="115" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="500" y1="55" x2="500" y2="115" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="900" y1="55" x2="900" y2="115" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="1300" y1="55" x2="1300" y2="115" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="1700" y1="55" x2="1700" y2="115" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="2100" y1="55" x2="2100" y2="115" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="2500" y1="55" x2="2500" y2="115" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<rect x="104" y="73" width="16" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="00:02:37" data-end="00:12:47" data-duration="10.2分钟"/>
+<rect x="121" y="73" width="45" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="00:12:47" data-end="00:40:19" data-duration="27.5分钟"/>
+<rect x="167" y="73" width="10" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="00:40:19" data-end="00:46:34" data-duration="6.2分钟"/>
+<rect x="177" y="73" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="00:46:34" data-end="00:51:10" data-duration="4.6分钟"/>
+<rect x="185" y="73" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="00:51:10" data-end="00:54:35" data-duration="3.4分钟"/>
+<rect x="190" y="73" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="00:54:35" data-end="00:59:45" data-duration="5.2分钟"/>
+<rect x="199" y="73" width="8" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="00:59:45" data-end="01:04:46" data-duration="5.0分钟"/>
+<rect x="207" y="73" width="10" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="01:04:46" data-end="01:10:56" data-duration="6.2分钟"/>
+<rect x="218" y="73" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="01:10:56" data-end="01:14:47" data-duration="3.9分钟"/>
+<rect x="224" y="73" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="01:14:47" data-end="01:19:03" data-duration="4.3分钟"/>
+<rect x="231" y="73" width="207" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="01:19:03" data-end="03:23:37" data-duration="2.1小时"/>
+<rect x="439" y="73" width="11" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="03:23:37" data-end="03:30:47" data-duration="7.2分钟"/>
+<rect x="451" y="73" width="226" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="03:30:47" data-end="05:46:57" data-duration="2.3小时"/>
+<rect x="678" y="73" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="05:46:57" data-end="05:54:33" data-duration="7.6分钟"/>
+<rect x="690" y="73" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="05:54:33" data-end="05:56:44" data-duration="2.2分钟"/>
+<rect x="694" y="73" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="05:56:44" data-end="06:02:09" data-duration="5.4分钟"/>
+<rect x="703" y="73" width="81" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="06:02:09" data-end="06:50:57" data-duration="48.8分钟"/>
+<rect x="784" y="73" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="06:50:57" data-end="06:58:18" data-duration="7.3分钟"/>
+<rect x="797" y="73" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="06:58:18" data-end="07:01:59" data-duration="3.7分钟"/>
+<rect x="803" y="73" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="07:01:59" data-end="07:06:59" data-duration="5.0分钟"/>
+<rect x="811" y="73" width="14" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="07:06:59" data-end="07:15:50" data-duration="8.8分钟"/>
+<rect x="826" y="73" width="3" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="07:15:50" data-end="07:17:45" data-duration="1.9分钟"/>
+<rect x="829" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="07:17:45" data-end="07:19:30" data-duration="1.8分钟"/>
+<rect x="832" y="73" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="07:19:30" data-end="07:24:20" data-duration="4.8分钟"/>
+<rect x="840" y="73" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="07:24:20" data-end="07:27:41" data-duration="3.4分钟"/>
+<rect x="846" y="73" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="07:27:41" data-end="07:32:06" data-duration="4.4分钟"/>
+<rect x="853" y="73" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="07:32:06" data-end="07:35:41" data-duration="3.6分钟"/>
+<rect x="859" y="73" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="07:35:41" data-end="07:41:07" data-duration="5.4分钟"/>
+<rect x="868" y="73" width="218" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="07:41:07" data-end="09:52:12" data-duration="2.2小时"/>
+<rect x="1087" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="09:52:12" data-end="09:52:22" data-duration="10秒"/>
+<rect x="1087" y="73" width="174" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="09:52:22" data-end="11:37:20" data-duration="1.7小时"/>
+<rect x="1262" y="73" width="3" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="11:37:20" data-end="11:39:40" data-duration="2.3分钟"/>
+<rect x="1266" y="73" width="33" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="11:39:40" data-end="11:59:31" data-duration="19.9分钟"/>
+<rect x="1299" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="11:59:31" data-end="12:02:16" data-duration="2.8分钟"/>
+<rect x="1303" y="73" width="145" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="12:02:16" data-end="13:29:33" data-duration="1.5小时"/>
+<rect x="1449" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="13:29:33" data-end="13:33:08" data-duration="3.6分钟"/>
+<rect x="1455" y="73" width="29" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="13:33:08" data-end="13:50:55" data-duration="17.8分钟"/>
+<rect x="1484" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="13:50:55" data-end="13:51:05" data-duration="10秒"/>
+<rect x="1485" y="73" width="68" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="13:51:05" data-end="14:31:53" data-duration="40.8分钟"/>
+<rect x="1553" y="73" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="14:31:53" data-end="14:36:13" data-duration="4.3分钟"/>
+<rect x="1560" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="14:36:13" data-end="14:37:38" data-duration="1.4分钟"/>
+<rect x="1562" y="73" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="14:37:38" data-end="14:45:03" data-duration="7.4分钟"/>
+<rect x="1575" y="73" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="14:45:03" data-end="14:47:30" data-duration="2.5分钟"/>
+<rect x="1579" y="73" width="10" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="14:47:30" data-end="14:53:55" data-duration="6.4分钟"/>
+<rect x="1589" y="73" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="14:53:55" data-end="14:56:50" data-duration="2.9分钟"/>
+<rect x="1594" y="73" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="14:56:50" data-end="15:01:35" data-duration="4.8分钟"/>
+<rect x="1602" y="73" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="15:01:35" data-end="15:04:51" data-duration="3.3分钟"/>
+<rect x="1608" y="73" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="15:04:51" data-end="15:10:11" data-duration="5.3分钟"/>
+<rect x="1616" y="73" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="15:10:11" data-end="15:12:51" data-duration="2.7分钟"/>
+<rect x="1621" y="73" width="34" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="15:12:51" data-end="15:33:32" data-duration="20.7分钟"/>
+<rect x="1655" y="73" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="15:33:32" data-end="15:35:23" data-duration="1.9分钟"/>
+<rect x="1658" y="73" width="372" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="15:35:23" data-end="19:19:01" data-duration="3.7小时"/>
+<rect x="2031" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="19:19:01" data-end="19:20:41" data-duration="1.7分钟"/>
+<rect x="2034" y="73" width="40" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="19:20:41" data-end="19:45:02" data-duration="24.4分钟"/>
+<rect x="2075" y="73" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="19:45:02" data-end="19:47:37" data-duration="2.6分钟"/>
+<rect x="2079" y="73" width="23" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="19:47:37" data-end="20:01:53" data-duration="14.3分钟"/>
+<rect x="2103" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="20:01:53" data-end="20:03:18" data-duration="1.4分钟"/>
+<rect x="2105" y="73" width="31" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="20:03:18" data-end="20:22:24" data-duration="19.1分钟"/>
+<rect x="2137" y="73" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="20:22:24" data-end="20:24:35" data-duration="2.2分钟"/>
+<rect x="2140" y="73" width="14" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="20:24:35" data-end="20:33:25" data-duration="8.8分钟"/>
+<rect x="2155" y="73" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="20:33:25" data-end="20:35:36" data-duration="2.2分钟"/>
+<rect x="2159" y="73" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="20:35:36" data-end="20:43:02" data-duration="7.4分钟"/>
+<rect x="2171" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="20:43:02" data-end="20:44:32" data-duration="1.5分钟"/>
+<rect x="2174" y="73" width="28" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="20:44:32" data-end="21:01:38" data-duration="17.1分钟"/>
+<rect x="2202" y="73" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:01:38" data-end="21:03:33" data-duration="1.9分钟"/>
+<rect x="2205" y="73" width="14" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="21:03:33" data-end="21:12:19" data-duration="8.8分钟"/>
+<rect x="2220" y="73" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:12:19" data-end="21:14:34" data-duration="2.2分钟"/>
+<rect x="2224" y="73" width="19" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="21:14:34" data-end="21:26:19" data-duration="11.8分钟"/>
+<rect x="2243" y="73" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:26:19" data-end="21:28:40" data-duration="2.4分钟"/>
+<rect x="2247" y="73" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="21:28:40" data-end="21:36:05" data-duration="7.4分钟"/>
+<rect x="2260" y="73" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:36:05" data-end="21:38:15" data-duration="2.2分钟"/>
+<rect x="2263" y="73" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="21:38:15" data-end="21:43:41" data-duration="5.4分钟"/>
+<rect x="2272" y="73" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:43:41" data-end="21:47:12" data-duration="3.5分钟"/>
+<rect x="2278" y="73" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="21:47:12" data-end="21:52:12" data-duration="5.0分钟"/>
+<rect x="2287" y="73" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:52:12" data-end="21:55:27" data-duration="3.2分钟"/>
+<rect x="2292" y="73" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="21:55:27" data-end="22:00:38" data-duration="5.2分钟"/>
+<rect x="2301" y="73" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="22:00:38" data-end="22:02:33" data-duration="1.9分钟"/>
+<rect x="2304" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="22:02:33" data-end="22:05:53" data-duration="3.3分钟"/>
+<rect x="2309" y="73" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="22:05:53" data-end="22:08:13" data-duration="2.3分钟"/>
+<rect x="2313" y="73" width="12" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="22:08:13" data-end="22:15:39" data-duration="7.4分钟"/>
+<rect x="2326" y="73" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="22:15:39" data-end="22:18:24" data-duration="2.8分钟"/>
+<rect x="2330" y="73" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="22:18:24" data-end="22:24:14" data-duration="5.8分钟"/>
+<rect x="2340" y="73" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="22:24:14" data-end="22:26:59" data-duration="2.8分钟"/>
+<rect x="2344" y="73" width="11" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="22:26:59" data-end="22:34:00" data-duration="7.0分钟"/>
+<rect x="2356" y="73" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="22:34:00" data-end="22:37:30" data-duration="3.5分钟"/>
+<rect x="2362" y="73" width="10" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="22:37:30" data-end="22:43:30" data-duration="6.0分钟"/>
+<rect x="2372" y="73" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="22:43:30" data-end="22:47:31" data-duration="4.0分钟"/>
+<rect x="2379" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="22:47:31" data-end="22:51:06" data-duration="3.6分钟"/>
+<rect x="2385" y="73" width="7" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="22:51:06" data-end="22:55:42" data-duration="4.6分钟"/>
+<rect x="2392" y="73" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="22:55:42" data-end="23:00:17" data-duration="4.6分钟"/>
+<rect x="2400" y="73" width="8" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="23:00:17" data-end="23:05:38" data-duration="5.3分钟"/>
+<rect x="2409" y="73" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="23:05:38" data-end="23:09:23" data-duration="3.8分钟"/>
+<rect x="2415" y="73" width="11" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="23:09:23" data-end="23:16:33" data-duration="7.2分钟"/>
+<rect x="2427" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="23:16:33" data-end="23:19:54" data-duration="3.4分钟"/>
+<rect x="2433" y="73" width="12" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="23:19:54" data-end="23:27:14" data-duration="7.3分钟"/>
+<rect x="2445" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="23:27:14" data-end="23:30:49" data-duration="3.6分钟"/>
+<rect x="2451" y="73" width="8" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="23:30:49" data-end="23:36:10" data-duration="5.3分钟"/>
+<rect x="2460" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="23:36:10" data-end="23:39:30" data-duration="3.3分钟"/>
+<rect x="2465" y="73" width="9" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="23:39:30" data-end="23:45:20" data-duration="5.8分钟"/>
+<rect x="2475" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="23:45:20" data-end="23:48:40" data-duration="3.3分钟"/>
+<rect x="2481" y="73" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="23:48:40" data-end="23:52:31" data-duration="3.9分钟"/>
+<rect x="2487" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="23:52:31" data-end="23:55:06" data-duration="2.6分钟"/>
+<rect x="2491.8333333333335" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="23:55:06" data-end="23:55:06" data-duration="0秒"/>
+<text x="90" y="85" text-anchor="end" dominant-baseline="middle" font-size="11" fill="#666">14:52</text>
+<text x="100" y="130" text-anchor="middle" font-size="11" fill="#666">00:00</text>
+<text x="500" y="130" text-anchor="middle" font-size="11" fill="#666">04:00</text>
+<text x="900" y="130" text-anchor="middle" font-size="11" fill="#666">08:00</text>
+<text x="1300" y="130" text-anchor="middle" font-size="11" fill="#666">12:00</text>
+<text x="1700" y="130" text-anchor="middle" font-size="11" fill="#666">16:00</text>
+<text x="2100" y="130" text-anchor="middle" font-size="11" fill="#666">20:00</text>
+<text x="2500" y="130" text-anchor="middle" font-size="11" fill="#666">24:00</text>
+<text x="1265" y="35" text-anchor="middle" font-size="14" fill="#333" font-weight="bold">2026-03-22</text>
+</svg>
+                </div>
+            </div>
+        </div>
+        
+        <div class="day-section" data-date="2026-03-23">
+            <div class="day-header">
+                <h3>📅 2026-03-23</h3>
+                <div class="day-stats">
+                    <span class="stat up">✅ 1.5天 (67.0%)</span>
+                    <span class="stat down">❌ 18.2小时</span>
+                    <button class="view-detail-btn" onclick="showDate('2026-03-23')">查看详情</button>
+                </div>
+            </div>
+            <div class="day-chart-wrapper">
+                <div class="day-chart-scroll">
+                    <svg width="2530" height="160" data-date="2026-03-23" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="2530" height="160" fill="#fafafa"/>
+<rect x="100" y="60" width="2400" height="50" fill="white" stroke="#f0f0f0" stroke-width="1"/>
+<line x1="100" y1="55" x2="100" y2="115" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="500" y1="55" x2="500" y2="115" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="900" y1="55" x2="900" y2="115" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="1300" y1="55" x2="1300" y2="115" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="1700" y1="55" x2="1700" y2="115" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="2100" y1="55" x2="2100" y2="115" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<line x1="2500" y1="55" x2="2500" y2="115" stroke="#999" stroke-width="2" stroke-dasharray="4,2"/>
+<rect x="102" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="00:01:41" data-end="00:03:26" data-duration="1.8分钟"/>
+<rect x="105" y="73" width="84" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="00:03:26" data-end="00:54:01" data-duration="50.6分钟"/>
+<rect x="190" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="00:54:01" data-end="00:54:11" data-duration="10秒"/>
+<rect x="190" y="73" width="28" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="00:54:11" data-end="01:11:22" data-duration="17.2分钟"/>
+<rect x="218" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="01:11:22" data-end="01:12:32" data-duration="1.2分钟"/>
+<rect x="220" y="73" width="11" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="01:12:32" data-end="01:19:33" data-duration="7.0分钟"/>
+<rect x="232" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="01:19:33" data-end="01:21:03" data-duration="1.5分钟"/>
+<rect x="235" y="73" width="37" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="01:21:03" data-end="01:43:25" data-duration="22.4分钟"/>
+<rect x="272" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="01:43:25" data-end="01:43:45" data-duration="20秒"/>
+<rect x="272" y="73" width="56" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="01:43:45" data-end="02:17:42" data-duration="34.0分钟"/>
+<rect x="329" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="02:17:42" data-end="02:19:17" data-duration="1.6分钟"/>
+<rect x="332" y="73" width="12" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="02:19:17" data-end="02:27:03" data-duration="7.8分钟"/>
+<rect x="345" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="02:27:03" data-end="02:29:59" data-duration="2.9分钟"/>
+<rect x="349" y="73" width="31" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="02:29:59" data-end="02:49:10" data-duration="19.2分钟"/>
+<rect x="381" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="02:49:10" data-end="02:50:55" data-duration="1.8分钟"/>
+<rect x="384" y="73" width="54" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="02:50:55" data-end="03:23:22" data-duration="32.5分钟"/>
+<rect x="438" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="03:23:22" data-end="03:24:52" data-duration="1.5分钟"/>
+<rect x="441" y="73" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="03:24:52" data-end="03:28:33" data-duration="3.7分钟"/>
+<rect x="447" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="03:28:33" data-end="03:31:14" data-duration="2.7分钟"/>
+<rect x="452" y="73" width="16" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="03:31:14" data-end="03:41:14" data-duration="10.0分钟"/>
+<rect x="468" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="03:41:14" data-end="03:44:14" data-duration="3.0分钟"/>
+<rect x="473" y="73" width="45" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="03:44:14" data-end="04:11:27" data-duration="27.2分钟"/>
+<rect x="519" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="04:11:27" data-end="04:12:47" data-duration="1.3分钟"/>
+<rect x="521" y="73" width="41" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="04:12:47" data-end="04:37:39" data-duration="24.9分钟"/>
+<rect x="562" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="04:37:39" data-end="04:40:59" data-duration="3.3分钟"/>
+<rect x="568" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="04:40:59" data-end="04:42:34" data-duration="1.6分钟"/>
+<rect x="570" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="04:42:34" data-end="04:42:44" data-duration="10秒"/>
+<rect x="571" y="73" width="8" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="04:42:44" data-end="04:48:04" data-duration="5.3分钟"/>
+<rect x="580" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="04:48:04" data-end="04:51:39" data-duration="3.6分钟"/>
+<rect x="586" y="73" width="13" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="04:51:39" data-end="05:00:00" data-duration="8.3分钟"/>
+<rect x="600" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="05:00:00" data-end="05:03:25" data-duration="3.4分钟"/>
+<rect x="605" y="73" width="29" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="05:03:25" data-end="05:21:01" data-duration="17.6分钟"/>
+<rect x="635" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="05:21:01" data-end="05:24:27" data-duration="3.4分钟"/>
+<rect x="640" y="73" width="19" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="05:24:27" data-end="05:36:07" data-duration="11.7分钟"/>
+<rect x="660" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="05:36:07" data-end="05:37:52" data-duration="1.8分钟"/>
+<rect x="663" y="73" width="18" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="05:37:52" data-end="05:48:58" data-duration="11.1分钟"/>
+<rect x="681" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="05:48:58" data-end="05:49:58" data-duration="1.0分钟"/>
+<rect x="683" y="73" width="50" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="05:49:58" data-end="06:20:26" data-duration="30.5分钟"/>
+<rect x="734" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="06:20:26" data-end="06:21:36" data-duration="1.2分钟"/>
+<rect x="736" y="73" width="41" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="06:21:36" data-end="06:46:28" data-duration="24.9分钟"/>
+<rect x="777" y="73" width="3" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="06:46:28" data-end="06:48:23" data-duration="1.9分钟"/>
+<rect x="780" y="73" width="24" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="06:48:23" data-end="07:03:00" data-duration="14.6分钟"/>
+<rect x="805" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="07:03:00" data-end="07:05:25" data-duration="2.4分钟"/>
+<rect x="809" y="73" width="43" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="07:05:25" data-end="07:31:26" data-duration="26.0分钟"/>
+<rect x="852" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="07:31:26" data-end="07:32:52" data-duration="1.4分钟"/>
+<rect x="854" y="73" width="37" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="07:32:52" data-end="07:55:08" data-duration="22.3分钟"/>
+<rect x="891" y="73" width="3" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="07:55:08" data-end="07:57:03" data-duration="1.9分钟"/>
+<rect x="895" y="73" width="60" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="07:57:03" data-end="08:33:11" data-duration="36.1分钟"/>
+<rect x="955" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="08:33:11" data-end="08:35:57" data-duration="2.8分钟"/>
+<rect x="959" y="73" width="24" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="08:35:57" data-end="08:50:22" data-duration="14.4分钟"/>
+<rect x="983" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="08:50:22" data-end="08:53:43" data-duration="3.4分钟"/>
+<rect x="989" y="73" width="37" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="08:53:43" data-end="09:15:59" data-duration="22.3分钟"/>
+<rect x="1026" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="09:15:59" data-end="09:18:34" data-duration="2.6分钟"/>
+<rect x="1030" y="73" width="76" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="09:18:34" data-end="10:04:33" data-duration="46.0分钟"/>
+<rect x="1107" y="73" width="3" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="10:04:33" data-end="10:06:28" data-duration="1.9分钟"/>
+<rect x="1110" y="73" width="22" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="10:06:28" data-end="10:19:40" data-duration="13.2分钟"/>
+<rect x="1132" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="10:19:40" data-end="10:21:15" data-duration="1.6分钟"/>
+<rect x="1135" y="73" width="12" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="10:21:15" data-end="10:28:51" data-duration="7.6分钟"/>
+<rect x="1148" y="73" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="10:28:51" data-end="10:34:06" data-duration="5.2分钟"/>
+<rect x="1156" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="10:34:06" data-end="10:35:41" data-duration="1.6分钟"/>
+<rect x="1159" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="10:35:41" data-end="10:38:42" data-duration="3.0分钟"/>
+<rect x="1164" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="10:38:42" data-end="10:39:57" data-duration="1.2分钟"/>
+<rect x="1166" y="73" width="15" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="10:39:57" data-end="10:48:57" data-duration="9.0分钟"/>
+<rect x="1181" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="10:48:57" data-end="10:50:32" data-duration="1.6分钟"/>
+<rect x="1184" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="10:50:32" data-end="10:51:02" data-duration="30秒"/>
+<rect x="1185" y="73" width="14" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="10:51:02" data-end="10:59:33" data-duration="8.5分钟"/>
+<rect x="1199" y="73" width="3" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="10:59:33" data-end="11:01:33" data-duration="2.0分钟"/>
+<rect x="1202" y="73" width="15" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="11:01:33" data-end="11:10:59" data-duration="9.4分钟"/>
+<rect x="1218" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="11:10:59" data-end="11:13:44" data-duration="2.8分钟"/>
+<rect x="1222" y="73" width="15" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="11:13:44" data-end="11:22:44" data-duration="9.0分钟"/>
+<rect x="1237" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="11:22:44" data-end="11:25:09" data-duration="2.4分钟"/>
+<rect x="1241" y="73" width="20" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="11:25:09" data-end="11:37:25" data-duration="12.3分钟"/>
+<rect x="1262" y="73" width="3" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="11:37:25" data-end="11:39:35" data-duration="2.2分钟"/>
+<rect x="1265" y="73" width="14" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="11:39:35" data-end="11:48:01" data-duration="8.4分钟"/>
+<rect x="1280" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="11:48:01" data-end="11:51:11" data-duration="3.2分钟"/>
+<rect x="1285" y="73" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="11:51:11" data-end="11:53:11" data-duration="2.0分钟"/>
+<rect x="1288" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="11:53:11" data-end="11:56:11" data-duration="3.0分钟"/>
+<rect x="1293" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="11:56:11" data-end="11:57:26" data-duration="1.2分钟"/>
+<rect x="1295" y="73" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="11:57:26" data-end="12:01:47" data-duration="4.3分钟"/>
+<rect x="1302" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="12:01:47" data-end="12:03:22" data-duration="1.6分钟"/>
+<rect x="1305" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="12:03:22" data-end="12:05:07" data-duration="1.8分钟"/>
+<rect x="1308" y="73" width="9" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="12:05:07" data-end="12:10:47" data-duration="5.7分钟"/>
+<rect x="1317" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="12:10:47" data-end="12:12:32" data-duration="1.8分钟"/>
+<rect x="1320" y="73" width="10" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="12:12:32" data-end="12:18:39" data-duration="6.1分钟"/>
+<rect x="1331" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="12:18:39" data-end="12:22:14" data-duration="3.6分钟"/>
+<rect x="1337" y="73" width="11" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="12:22:14" data-end="12:29:15" data-duration="7.0分钟"/>
+<rect x="1348" y="73" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="12:29:15" data-end="12:34:05" data-duration="4.8分钟"/>
+<rect x="1356" y="73" width="7" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="12:34:05" data-end="12:38:50" data-duration="4.8分钟"/>
+<rect x="1364" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="12:38:50" data-end="12:42:00" data-duration="3.2分钟"/>
+<rect x="1370" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="12:42:00" data-end="12:43:15" data-duration="1.2分钟"/>
+<rect x="1372" y="73" width="20" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="12:43:15" data-end="12:55:26" data-duration="12.2分钟"/>
+<rect x="1392" y="73" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="12:55:26" data-end="12:58:21" data-duration="2.9分钟"/>
+<rect x="1397" y="73" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="12:58:21" data-end="13:03:57" data-duration="5.6分钟"/>
+<rect x="1406" y="73" width="9" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="13:03:57" data-end="13:09:47" data-duration="5.8分钟"/>
+<rect x="1416" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="13:09:47" data-end="13:12:32" data-duration="2.8分钟"/>
+<rect x="1420" y="73" width="16" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="13:12:32" data-end="13:22:33" data-duration="10.0分钟"/>
+<rect x="1437" y="73" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="13:22:33" data-end="13:27:08" data-duration="4.6分钟"/>
+<rect x="1445" y="73" width="23" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="13:27:08" data-end="13:41:20" data-duration="14.2分钟"/>
+<rect x="1468" y="73" width="10" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="13:41:20" data-end="13:47:55" data-duration="6.6分钟"/>
+<rect x="1479" y="73" width="23" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="13:47:55" data-end="14:02:11" data-duration="14.3分钟"/>
+<rect x="1503" y="73" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="14:02:11" data-end="14:06:22" data-duration="4.2分钟"/>
+<rect x="1510" y="73" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="14:06:22" data-end="14:09:12" data-duration="2.8分钟"/>
+<rect x="1515" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="14:09:12" data-end="14:12:32" data-duration="3.3分钟"/>
+<rect x="1520" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="14:12:32" data-end="14:13:27" data-duration="55秒"/>
+<rect x="1522" y="73" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="14:13:27" data-end="14:17:27" data-duration="4.0分钟"/>
+<rect x="1529" y="73" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="14:17:27" data-end="14:19:47" data-duration="2.3分钟"/>
+<rect x="1532" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="14:19:47" data-end="14:23:08" data-duration="3.4分钟"/>
+<rect x="1538" y="73" width="10" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="14:23:08" data-end="14:29:33" data-duration="6.4分钟"/>
+<rect x="1549" y="73" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="14:29:33" data-end="14:33:33" data-duration="4.0分钟"/>
+<rect x="1555" y="73" width="11" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="14:33:33" data-end="14:40:24" data-duration="6.8分钟"/>
+<rect x="1567" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="14:40:24" data-end="14:43:24" data-duration="3.0分钟"/>
+<rect x="1572" y="73" width="25" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="14:43:24" data-end="14:58:36" data-duration="15.2分钟"/>
+<rect x="1597" y="73" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="14:58:36" data-end="15:02:31" data-duration="3.9分钟"/>
+<rect x="1604" y="73" width="18" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="15:02:31" data-end="15:13:22" data-duration="10.8分钟"/>
+<rect x="1622" y="73" width="8" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="15:13:22" data-end="15:18:42" data-duration="5.3分钟"/>
+<rect x="1631" y="73" width="8" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="15:18:42" data-end="15:23:38" data-duration="4.9分钟"/>
+<rect x="1639" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="15:23:38" data-end="15:26:48" data-duration="3.2分钟"/>
+<rect x="1644" y="73" width="17" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="15:26:48" data-end="15:37:18" data-duration="10.5分钟"/>
+<rect x="1662" y="73" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="15:37:18" data-end="15:41:14" data-duration="3.9分钟"/>
+<rect x="1668" y="73" width="14" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="15:41:14" data-end="15:49:49" data-duration="8.6分钟"/>
+<rect x="1683" y="73" width="13" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="15:49:49" data-end="15:57:45" data-duration="7.9分钟"/>
+<rect x="1696" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="15:57:45" data-end="15:58:00" data-duration="15秒"/>
+<rect x="1696" y="73" width="73" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="15:58:00" data-end="16:42:22" data-duration="44.4分钟"/>
+<rect x="1770" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="16:42:22" data-end="16:43:49" data-duration="1.4分钟"/>
+<rect x="1773" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="16:43:49" data-end="16:46:50" data-duration="3.0分钟"/>
+<rect x="1778" y="73" width="16" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="16:46:50" data-end="16:56:35" data-duration="9.8分钟"/>
+<rect x="1794" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="16:56:35" data-end="17:00:10" data-duration="3.6分钟"/>
+<rect x="1800" y="73" width="24" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="17:00:10" data-end="17:15:01" data-duration="14.8分钟"/>
+<rect x="1825" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="17:15:01" data-end="17:17:36" data-duration="2.6分钟"/>
+<rect x="1829" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="17:17:36" data-end="17:19:22" data-duration="1.8分钟"/>
+<rect x="1832" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="17:19:22" data-end="17:20:17" data-duration="55秒"/>
+<rect x="1833" y="73" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="17:20:17" data-end="17:22:47" data-duration="2.5分钟"/>
+<rect x="1837" y="73" width="17" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="17:22:47" data-end="17:33:12" data-duration="10.4分钟"/>
+<rect x="1855" y="73" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="17:33:12" data-end="17:36:53" data-duration="3.7分钟"/>
+<rect x="1861" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="17:36:53" data-end="17:38:13" data-duration="1.3分钟"/>
+<rect x="1863" y="73" width="5" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="17:38:13" data-end="17:41:48" data-duration="3.6分钟"/>
+<rect x="1869" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="17:41:48" data-end="17:44:18" data-duration="2.5分钟"/>
+<rect x="1873" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="17:44:18" data-end="17:44:33" data-duration="15秒"/>
+<rect x="1874" y="73" width="32" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="17:44:33" data-end="18:03:59" data-duration="19.4分钟"/>
+<rect x="1906" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="18:03:59" data-end="18:05:26" data-duration="1.4分钟"/>
+<rect x="1909" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="18:05:26" data-end="18:05:51" data-duration="25秒"/>
+<rect x="1909" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="18:05:51" data-end="18:06:36" data-duration="45秒"/>
+<rect x="1911" y="73" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="18:06:36" data-end="18:10:46" data-duration="4.2分钟"/>
+<rect x="1917" y="73" width="4" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="18:10:46" data-end="18:13:26" data-duration="2.7分钟"/>
+<rect x="1922" y="73" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="18:13:26" data-end="18:17:11" data-duration="3.8分钟"/>
+<rect x="1928" y="73" width="16" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="18:17:11" data-end="18:26:52" data-duration="9.7分钟"/>
+<rect x="1944" y="73" width="6" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="18:26:52" data-end="18:30:42" data-duration="3.8分钟"/>
+<rect x="1951" y="73" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="18:30:42" data-end="18:32:42" data-duration="2.0分钟"/>
+<rect x="1954" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="18:32:42" data-end="18:36:18" data-duration="3.6分钟"/>
+<rect x="1960" y="73" width="13" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="18:36:18" data-end="18:44:33" data-duration="8.2分钟"/>
+<rect x="1974" y="73" width="9" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="18:44:33" data-end="18:50:28" data-duration="5.9分钟"/>
+<rect x="1984" y="73" width="18" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="18:50:28" data-end="19:01:19" data-duration="10.8分钟"/>
+<rect x="2002" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="19:01:19" data-end="19:04:54" data-duration="3.6分钟"/>
+<rect x="2008" y="73" width="11" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="19:04:54" data-end="19:11:40" data-duration="6.8分钟"/>
+<rect x="2019" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="19:11:40" data-end="19:14:50" data-duration="3.2分钟"/>
+<rect x="2024" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="19:14:50" data-end="19:16:11" data-duration="1.4分钟"/>
+<rect x="2026" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="19:16:11" data-end="19:17:06" data-duration="55秒"/>
+<rect x="2028" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="19:17:06" data-end="19:18:31" data-duration="1.4分钟"/>
+<rect x="2030" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="19:18:31" data-end="19:21:41" data-duration="3.2分钟"/>
+<rect x="2036" y="73" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="19:21:41" data-end="19:25:32" data-duration="3.9分钟"/>
+<rect x="2042" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="19:25:32" data-end="19:28:27" data-duration="2.9分钟"/>
+<rect x="2047" y="73" width="36" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="19:28:27" data-end="19:50:03" data-duration="21.6分钟"/>
+<rect x="2083" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="19:50:03" data-end="19:52:38" data-duration="2.6分钟"/>
+<rect x="2087" y="73" width="12" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="19:52:38" data-end="20:00:04" data-duration="7.4分钟"/>
+<rect x="2100" y="73" width="14" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="20:00:04" data-end="20:08:54" data-duration="8.8分钟"/>
+<rect x="2114" y="73" width="6" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="20:08:54" data-end="20:13:00" data-duration="4.1分钟"/>
+<rect x="2121" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="20:13:00" data-end="20:16:25" data-duration="3.4分钟"/>
+<rect x="2127" y="73" width="10" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="20:16:25" data-end="20:22:50" data-duration="6.4分钟"/>
+<rect x="2138" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="20:22:50" data-end="20:26:15" data-duration="3.4分钟"/>
+<rect x="2143" y="73" width="15" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="20:26:15" data-end="20:35:22" data-duration="9.1分钟"/>
+<rect x="2158" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="20:35:22" data-end="20:38:32" data-duration="3.2分钟"/>
+<rect x="2164" y="73" width="17" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="20:38:32" data-end="20:49:03" data-duration="10.5分钟"/>
+<rect x="2181" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="20:49:03" data-end="20:50:13" data-duration="1.2分钟"/>
+<rect x="2183" y="73" width="7" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="20:50:13" data-end="20:54:28" data-duration="4.2分钟"/>
+<rect x="2190" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="20:54:28" data-end="20:57:54" data-duration="3.4分钟"/>
+<rect x="2196" y="73" width="3" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="20:57:54" data-end="20:59:54" data-duration="2.0分钟"/>
+<rect x="2199" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="20:59:54" data-end="21:00:04" data-duration="10秒"/>
+<rect x="2200" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:00:04" data-end="21:00:49" data-duration="45秒"/>
+<rect x="2201" y="73" width="5" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="21:00:49" data-end="21:03:49" data-duration="3.0分钟"/>
+<rect x="2206" y="73" width="18" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:03:49" data-end="21:14:50" data-duration="11.0分钟"/>
+<rect x="2224" y="73" width="7" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="21:14:50" data-end="21:19:10" data-duration="4.3分钟"/>
+<rect x="2231" y="73" width="2" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:19:10" data-end="21:20:05" data-duration="55秒"/>
+<rect x="2233" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="21:20:05" data-end="21:20:55" data-duration="50秒"/>
+<rect x="2234" y="73" width="12" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:20:55" data-end="21:28:40" data-duration="7.8分钟"/>
+<rect x="2247" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="21:28:40" data-end="21:31:11" data-duration="2.5分钟"/>
+<rect x="2251" y="73" width="13" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:31:11" data-end="21:39:11" data-duration="8.0分钟"/>
+<rect x="2265" y="73" width="4" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="21:39:11" data-end="21:41:56" data-duration="2.8分钟"/>
+<rect x="2269" y="73" width="13" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:41:56" data-end="21:50:03" data-duration="8.1分钟"/>
+<rect x="2283" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="21:50:03" data-end="21:51:33" data-duration="1.5分钟"/>
+<rect x="2285" y="73" width="16" height="24" fill="#4CAF50" rx="3" class="event-segment" data-type="up" data-start="21:51:33" data-end="22:01:39" data-duration="10.1分钟"/>
+<rect x="2302.75" y="73" width="2" height="24" fill="#F44336" rx="3" class="event-segment" data-type="down" data-start="22:01:39" data-end="22:01:39" data-duration="0秒"/>
+<text x="90" y="85" text-anchor="end" dominant-baseline="middle" font-size="11" fill="#666">14:52</text>
+<text x="100" y="130" text-anchor="middle" font-size="11" fill="#666">00:00</text>
+<text x="500" y="130" text-anchor="middle" font-size="11" fill="#666">04:00</text>
+<text x="900" y="130" text-anchor="middle" font-size="11" fill="#666">08:00</text>
+<text x="1300" y="130" text-anchor="middle" font-size="11" fill="#666">12:00</text>
+<text x="1700" y="130" text-anchor="middle" font-size="11" fill="#666">16:00</text>
+<text x="2100" y="130" text-anchor="middle" font-size="11" fill="#666">20:00</text>
+<text x="2500" y="130" text-anchor="middle" font-size="11" fill="#666">24:00</text>
+<text x="1265" y="35" text-anchor="middle" font-size="14" fill="#333" font-weight="bold">2026-03-23</text>
+</svg>
+                </div>
+            </div>
+        </div>
+        
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #4CAF50"></div>
+                <span>✅ 网络连接正常 (up)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #F44336"></div>
+                <span>❌ 网络连接断开 (down)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #2196F3"></div>
+                <span>🔵 监控开始 (START)</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="tooltip" class="tooltip"></div>
+
+    <script>
+        (function() {
+            const tooltip = document.getElementById('tooltip');
+
+            function formatDuration(seconds) {
+                if (seconds < 60) return Math.round(seconds) + '秒';
+                if (seconds < 3600) return (seconds / 60).toFixed(1) + '分钟';
+                return (seconds / 3600).toFixed(1) + '小时';
+            }
+
+            window.showDate = function(date) {
+                const url = new URL(window.location.href);
+                url.searchParams.set('date', date);
+                window.location.href = url.toString();
+            };
+
+            function setupTooltips() {
+                const segments = document.querySelectorAll('.event-segment');
+                segments.forEach(segment => {
+                    segment.addEventListener('mouseenter', function(e) {
+                        const type = this.getAttribute('data-type');
+                        const start = this.getAttribute('data-start');
+                        const end = this.getAttribute('data-end');
+                        const duration = this.getAttribute('data-duration');
+
+                        let statusClass = type === 'up' ? 'up' : 'down';
+                        let statusText = type === 'up' ? '✅ 网络正常' : '❌ 网络断开';
+
+                        tooltip.innerHTML = `
+                            <div class="status ${statusClass}">${statusText}</div>
+                            <div class="row"><span class="label">开始:</span>${start}</div>
+                            <div class="row"><span class="label">结束:</span>${end}</div>
+                            <div class="duration">⏱️ ${duration}</div>
+                        `;
+                        tooltip.classList.add('show');
+                        updateTooltipPosition(e);
+                    });
+
+                    segment.addEventListener('mousemove', updateTooltipPosition);
+                    segment.addEventListener('mouseleave', () => tooltip.classList.remove('show'));
+                });
+
+                const markers = document.querySelectorAll('.start-marker');
+                markers.forEach(marker => {
+                    marker.addEventListener('mouseenter', function(e) {
+                        const time = this.getAttribute('data-time');
+                        const session = this.getAttribute('data-session') || '';
+                        tooltip.innerHTML = `
+                            <div class="status">🔵 监控开始</div>
+                            <div class="row"><span class="label">时间:</span>${time}</div>
+                            ${session ? '<div class="row"><span class="label">会话:</span>' + session + '</div>' : ''}
+                        `;
+                        tooltip.classList.add('show');
+                        updateTooltipPosition(e);
+                    });
+
+                    marker.addEventListener('mousemove', updateTooltipPosition);
+                    marker.addEventListener('mouseleave', () => tooltip.classList.remove('show'));
+                });
+            }
+
+            function updateTooltipPosition(e) {
+                const rect = tooltip.getBoundingClientRect();
+                let left = e.clientX + 15;
+                let top = e.clientY - rect.height - 15;
+
+                if (left + rect.width > window.innerWidth - 10) left = e.clientX - rect.width - 15;
+                if (top < 10) top = e.clientY + 15;
+                if (top + rect.height > window.innerHeight - 10) top = window.innerHeight - rect.height - 20;
+
+                tooltip.style.left = left + 'px';
+                tooltip.style.top = top + 'px';
+            }
+
+            setupTooltips();
+        })();
+    </script>
+</body>
+</html>

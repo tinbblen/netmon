@@ -1,0 +1,21 @@
+# 网络监控配置文件示例
+# 复制此文件为 config.yaml 并修改为您的实际配置
+
+# 远程设备配置（路由器）
+remote:
+  host: "192.168.31.1"           # 路由器IP地址
+  user: "root"                    # SSH用户名
+  password: "your_password_here"  # SSH密码（请修改）
+  path: "/data/netlog/net_status.log"  # 远程日志文件路径
+
+# 本地配置
+local:
+  data_dir: "./data"              # 本地数据目录
+  output_dir: "./output"          # 输出目录
+  log_file: "net_status.log"      # 日志文件名
+
+# 可视化配置
+visualization:
+  default_title: "网络连通性图表"  # 默认图表标题
+  time_interval: 1                # 默认时间间隔（小时）
+  pixels_per_hour: 100            # 默认时间密度（像素/小时）
